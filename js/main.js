@@ -1,0 +1,198 @@
+import { defaultQuality } from './config/quality.js';
+import { createEnvironment } from './scene/environment.js';
+import { loadJson } from './assets/loader.js';
+import { createWeatherManager } from './weather/manager.js';
+import { createDamageManager } from './damage/manager.js';
+import { createEditor } from './editor/editor.js';
+import { all as customTracks } from './editor/store.js';
+import { createGrading } from './rendering/grading.js';
+import { createAtmosphere } from './rendering/atmosphere.js';
+import { createReflections } from './rendering/reflections.js';
+import { createLod } from './scene/lod.js';
+import { createAudio } from './audio/audio.js';
+import { createReplay } from './replay/replay.js';
+import { createHybridManager } from './hybrid/manager.js';
+import { createRaceManager } from './race/manager.js';
+import { createMenu } from './ui/menu.js';
+import { createLapTimer } from './track/lapTimer.js';
+import { createCarManager } from './assets/carManager.js';
+import { createTrackManager } from './assets/trackManager.js';
+import { createRendering } from './rendering/pipeline.js';
+import { SUN_DIRECTION } from './scene/environment.js';
+import { createController } from './vehicle/controller.js';
+import { createInput } from './input/input.js';
+import { createCameraManager } from './camera/cameraManager.js';
+import { createHud } from './ui/hud.js';
+
+function start() {
+  const B = window.BABYLON;
+  const canvas = document.getElementById('game');
+  const engine = new B.Engine(canvas, true, { stencil: true });
+  const scene = new B.Scene(engine);
+
+  const camera = new B.ArcRotateCamera('camera', -2.1, 1.3, 8, new B.Vector3(0, 0.5, 0), scene);
+  camera.attachControl(canvas, true);
+  camera.lowerRadiusLimit = 4.5;
+  camera.upperRadiusLimit = 18;
+  camera.upperBetaLimit = 1.5;
+  camera.panningSensibility = 0;
+  camera.wheelDeltaPercentage = 0.01;
+  camera.pinchDeltaPercentage = 0.01;
+  camera.minZ = 0.2; // better depth precision, less flicker
+
+  const { sun, setSky } = createEnvironment(scene);
+  let laps = null, progress = null;
+  let resetLaps = () => {};
+  const car = { root: new B.TransformNode('carRig', scene), wheels: [] };
+  const casters = [];
+  let weather = null; // created below; grading only reads it
+  const atmosphere = createAtmosphere(scene, camera, car);
+  const applyQuality = createRendering(engine, scene, camera, sun, casters, atmosphere, createGrading(scene, camera, () => weather));
+
+  const select = document.getElementById('quality');
+  select.value = defaultQuality();
+  select.addEventListener('change', () => applyQuality(select.value));
+  applyQuality(select.value);
+
+  const slider = (id, set) => {
+    const input = document.getElementById(id);
+    input.addEventListener('input', () => set(Number(input.value)));
+  };
+  slider('sun', (v) => { weather.base.sun = v; });
+  slider('exposure', (v) => { scene.imageProcessingConfiguration.exposure = v; });
+  const dof = document.getElementById('dof');
+  dof.addEventListener('change', () => applyQuality(select.value));
+
+  const controller = createController(car);
+  const cameras = createCameraManager(camera, canvas, car.root, controller.state);
+  const read = createInput({
+    reset: () => { const racing = race.prepareReset(); controller.reset(); damage.reset(); cameras.reset(); if (!racing) { resetLaps(); hybrid.reset(); } },
+    camera: () => cameras.next(),
+    ers: () => hybrid.toggle(),
+    mode: () => hybrid.cycle(),
+    drs: () => hybrid.drs(),
+  });
+  const damage = createDamageManager(car, controller);
+  const hud = createHud(() => damage);
+  const hybrid = createHybridManager(controller);
+  const race = createRaceManager(scene, controller, hybrid);
+  const picker = document.getElementById('view');
+  cameras.views.forEach((v) => picker.add(new Option(v.label, v.id)));
+  picker.addEventListener('change', () => { cameras.set(picker.value); picker.blur(); });
+  cameras.onChange((id) => { picker.value = id; });
+  slider('distance', (v) => { cameras.settings.distance = v; });
+  slider('height', (v) => { cameras.settings.height = v; });
+
+  scene.onBeforeRenderObservable.add(() => {
+    const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
+    lod(dt, select.value);
+    reflect(dt, select.value);
+    atmosphere.update(dt, weather, race.models);
+    if (menu.active) { audio.pause(); return menu.idle(dt); }
+    if (replay.active) {
+      replay.update(dt);
+      const s = replay.sound;
+      if (s) audio.update(dt, s, s, { rain: weather.model.rain, camera });
+      return;
+    }
+    if (race.prepare()) { damage.reset(); cameras.reset(); resetLaps(); }
+    const input = read();
+    if (race.holding) { input.throttle = input.brake = false; input.steer = 0; }
+    input.steer *= Number(document.getElementById('sensitivity').value);
+    weather.update(dt, controller.state.forward);
+    controller.state.grip = weather.model.grip;
+    hybrid.update(dt, input, race.core, weather.model.wet);
+    const flap = car.root.getDescendants(false).find((n) => n.name === 'rearFlap');
+    if (flap) flap.position.y = hybrid.unit.open * 0.07;
+    controller.update(input, dt);
+    race.update(dt, weather.model.grip);
+    audio.update(dt, controller.state, input, {
+      rain: weather.model.rain, camera, offRoad: controller.offRoad(), cars: race.core?.rivals.map((c) => c.state),
+    }); // also before damage clears the impact
+    replay.record(dt, input); // before damage clears the impact
+    damage.update(dt);
+    car.animate?.(controller.state, input, dt);
+    cameras.update(dt);
+    hud(controller.state, input);
+    if (laps) laps.update(progress(controller.state.x, controller.state.z), dt);
+    document.getElementById('lap').textContent = laps ? laps.text : '';
+    // Keep the sun, and so the shadow, with the car.
+    SUN_DIRECTION.scaleToRef(30, sun.position).addInPlace(car.root.position);
+  });
+
+  const carManager = createCarManager(scene, car, ({ def, spec, fallback }) => {
+    casters.splice(0, casters.length, ...car.root.getChildMeshes().filter((m) => m.name !== 'contactPatch'));
+    applyQuality.refresh();
+    damage.setCar(spec);
+    race.setCar(def, spec);
+    hybrid.setCar(def);
+    cameras.refreshAttachments();
+    note(fallback ? `${def.name}: model missing, using the prototype shape.` : '');
+  }, () => damage.clearDebris());
+  weather = createWeatherManager(scene, camera, sun, car);
+  weather.rivals = () => race.models;
+  const trackManager = createTrackManager(scene, ({ def, spawn, surface, fallback }) => {
+    hybrid.setTrack(def, surface);
+    race.setTrack(spawn, surface);
+    controller.setTrack(spawn, surface);
+    controller.reset();
+    damage.reset();
+    cameras.reset();
+    progress = surface.progress;
+    resetLaps = () => { laps = progress ? createLapTimer(def.race.checkpoints) : null; };
+    resetLaps();
+    surface.length = def.length;
+    setSky(def.environment?.sky === 'day' ? 'day' : 'dusk');
+    sun.intensity = def.environment?.sunIntensity ?? 3;
+    document.getElementById('sun').value = sun.intensity;
+    scene.fogDensity = def.environment?.fogDensity ?? 0.008;
+    scene.fogColor = def.environment?.sky === 'day' ? new B.Color3(0.6, 0.7, 0.8) : new B.Color3(0.6, 0.37, 0.28);
+    weather.rebase(surface);
+    applyQuality.refresh();
+    note(fallback ? `${def.name}: model missing, using the test road.` : '');
+  });
+  const note = (text) => { document.getElementById('note').textContent = text; };
+
+  const audio = createAudio();
+  const lod = createLod(scene, camera);
+  const reflect = createReflections(scene, camera, car, weather);
+  const replay = createReplay({ camera, cameras, car, controller, race, weather, damage, hybrid });
+  const menu = createMenu({ scene, camera, cameras, weather, damage, sun });
+
+  menu.useEditor(createEditor({ menu, trackManager, camera, scene }));
+
+  async function boot() {
+    const registry = await loadJson('assets/registry.json', { cars: ['prototype'], tracks: ['test-road'] });
+    registry.tracks.push(...Object.keys(customTracks()));
+    for (const [elementId, ids, manager] of [['track', registry.tracks, trackManager], ['car', registry.cars, carManager]]) {
+      const menu = document.getElementById(elementId);
+      ids.forEach((id) => menu.add(new Option(id, id)));
+      menu.addEventListener('change', () => { manager.load(menu.value); menu.blur(); });
+      await manager.load(ids[0]);
+    }
+    await menu.ready();
+  }
+  boot().catch((err) => note(`Loading failed: ${err.message}`));
+
+  // Portrait screens need a wider view to keep the whole car visible.
+  const resize = () => {
+    engine.resize();
+    camera.fovMode = canvas.clientWidth < canvas.clientHeight
+      ? B.Camera.FOVMODE_HORIZONTAL_FIXED : B.Camera.FOVMODE_VERTICAL_FIXED;
+  };
+  window.addEventListener('resize', resize);
+  resize();
+
+  const fps = document.getElementById('fps');
+  setInterval(() => { fps.value = `${engine.getFps().toFixed(0)} fps`; }, 500);
+  engine.runRenderLoop(() => scene.render());
+}
+
+try {
+  start();
+} catch (err) {
+  console.error(err);
+  const box = document.getElementById('error');
+  box.textContent = `The 3D view could not start. Check your internet connection and that WebGL is on, then reload. (${err.message})`;
+  box.hidden = false;
+}

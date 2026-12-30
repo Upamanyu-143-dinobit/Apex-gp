@@ -1,0 +1,169 @@
+import { material } from './circuit.js';
+const B = window.BABYLON;
+
+export function createScenery(scene, route) {
+  const { samples, half, wall } = route;
+  let seed = 7; // same park every load
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const up = B.Vector3.Up();
+
+  // One draw call for many copies. spots: {x, y, z, ry, s: [x,y,z], color}
+  function scatter(mesh, mat, spots, detail = false) {
+    mesh.material = mat;
+    const matrices = new Float32Array(spots.length * 16), colors = new Float32Array(spots.length * 4);
+    spots.forEach((p, i) => {
+      B.Matrix.Compose(new B.Vector3(...(p.s || [1, 1, 1])), B.Quaternion.RotationAxis(up, p.ry || 0),
+        new B.Vector3(p.x, p.y || 0, p.z)).copyToArray(matrices, i * 16);
+      const c = p.color || 1;
+      colors.set([c, c, c, 1], i * 4);
+    });
+    mesh.thinInstanceSetBuffer('matrix', matrices, 16);
+    mesh.thinInstanceSetBuffer('color', colors, 4);
+    mesh.alwaysSelectAsActiveMesh = true;
+    if (detail) mesh.metadata = { instances: spots.length }; // graphics presets thin these out
+    return mesh;
+  }
+  const box = (w, h, d) => B.MeshBuilder.CreateBox('box', { width: w, height: h, depth: d }, scene);
+  const at = (p, off, y, extra = {}) =>
+    ({ x: p.x + p.nx * off, y, z: p.z + p.nz * off, ry: Math.atan2(p.tx, p.tz), ...extra });
+
+  // Grass with patches, plus a gentle large-scale tint so tiling is hidden.
+  const grass = new B.DynamicTexture('grass', 512, scene, true);
+  const ctx = grass.getContext();
+  ctx.fillStyle = '#486b2c';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 16000; i++) {
+    ctx.fillStyle = ['#3c5c24', '#567a34', '#64803a', '#426428'][i % 4];
+    ctx.fillRect(rand() * 512, rand() * 512, 2, 5);
+  }
+  grass.update();
+  grass.uScale = grass.vScale = 120;
+  const ground = B.MeshBuilder.CreateGround('park', { width: 2400, height: 2400, subdivisions: 80, updatable: true }, scene);
+  ground.position.set(210, 0, 220);
+  const pos = ground.getVerticesData('position'), tint = [];
+  for (let i = 0; i < pos.length; i += 3) {
+    const k = 0.9 + 0.2 * Math.sin(pos[i] / 70) * Math.cos(pos[i + 2] / 90) + rand() * 0.12;
+    tint.push(k, k, k * 0.9, 1);
+  }
+  ground.setVerticesData('color', tint);
+  ground.material = material(scene, '#ffffff', 1);
+  ground.material.albedoTexture = grass;
+  ground.receiveShadows = true;
+
+  // Forest: clumped, three species, kept clear of the track and main buildings.
+  const forest = [[], [], []], bushes = [], tufts = [];
+  const clear = (x, z, gap) => route.nearest(x, z).distance > gap && !(x > -65 && x < 75 && z > -200 && z < 300);
+  for (let tries = 0, made = 0; made < 2400 && tries < 9000; tries++) {
+    const x = -160 + rand() * 740, z = -560 + rand() * 1540;
+    const clump = Math.sin(x / 45) + Math.cos(z / 60) + Math.sin((x + z) / 110);
+    if (clump < -0.6 || !clear(x, z, wall + 7)) continue;
+    const k = 0.7 + rand() * 0.8;
+    forest[made++ % 3].push({ x, z, ry: rand() * 6, s: [k, k * (0.85 + rand() * 0.4), k], color: 0.75 + rand() * 0.5 });
+  }
+  samples.forEach((p) => {
+    for (let j = 0; j < 7; j++) {
+      const side = rand() < 0.5 ? -1 : 1, x = p.x + p.nx * side * (half + 2 + rand() * 10), z = p.z + p.nz * side * (half + 2 + rand() * 10);
+      if (route.nearest(x, z).distance > half + 2) tufts.push({ x, y: 0.1, z, ry: rand() * 6, color: 0.7 + rand() * 0.6 });
+    }
+    const q = at(p, (rand() < 0.5 ? -1 : 1) * (wall + 2 + rand() * 5), 0.5, { color: 0.7 + rand() * 0.6 });
+    if (clear(q.x, q.z, wall + 1.5)) bushes.push({ ...q, s: [1 + rand(), 0.7 + rand() * 0.6, 1 + rand()] });
+  });
+  const shuffle = (list) => list.sort(() => rand() - 0.5);
+
+  const bark = material(scene, '#4a3626', 1);
+  const blob = (x, y, z, sx, sy) => {
+    const m = B.MeshBuilder.CreateIcoSphere('leaf', { radius: 1, subdivisions: 2, flat: true }, scene);
+    m.scaling.set(sx, sy, sx);
+    m.position.set(x, y, z);
+    return m;
+  };
+  const cone = (y, d, h) => {
+    const m = B.MeshBuilder.CreateCylinder('pine', { diameterTop: 0, diameterBottom: d, height: h, tessellation: 9 }, scene);
+    m.position.y = y;
+    return m;
+  };
+  const species = [
+    [[blob(0, 6, 0, 3, 2.6), blob(1.6, 5, 0.6, 2, 1.8), blob(-1.4, 5.4, -0.8, 2.2, 2)], '#3f6b27'],
+    [[cone(4.5, 5, 5), cone(7, 3.8, 4.5), cone(9.3, 2.6, 3.5)], '#24492a'],
+    [[blob(0, 6.5, 0, 1.6, 4.8)], '#55762c'],
+  ];
+  species.forEach(([parts, hex], n) => {
+    const spots = shuffle(forest[n]);
+    scatter(B.Mesh.MergeMeshes(parts, true), material(scene, hex, 0.95), spots, true);
+    const trunk = B.MeshBuilder.CreateCylinder('trunk', { diameter: 0.6, height: 4, tessellation: 6 }, scene);
+    trunk.bakeTransformIntoVertices(B.Matrix.Translation(0, 2, 0));
+    scatter(trunk, bark, spots, true);
+    // Soft fake tree shadows: real ones would cost too much shadow resolution.
+    const disc = B.MeshBuilder.CreateDisc('shade', { radius: 3, tessellation: 12 }, scene);
+    disc.bakeTransformIntoVertices(B.Matrix.RotationX(Math.PI / 2));
+    const shade = material(scene, '#000000', 1);
+    shade.alpha = 0.3;
+    scatter(disc, shade, spots.map((p) => ({ ...p, x: p.x + 2, y: 0.008, z: p.z + 1.5 })), true);
+  });
+  scatter(blob(0, 0, 0, 1, 1).bakeCurrentTransformIntoVertices(), material(scene, '#35581f', 1), shuffle(bushes), true);
+  scatter(B.MeshBuilder.CreateCylinder('tuft', { diameterTop: 0, diameterBottom: 0.25, height: 0.22, tessellation: 3 }, scene),
+    material(scene, '#5d8233', 1), shuffle(tufts), true);
+
+  // Barriers, fence posts, tyres, marshal posts.
+  const posts = [], tyres = [], marshals = [];
+  samples.forEach((p, i) => {
+    for (const side of [-1, 1]) {
+      if (i % 2 === 0) posts.push(at(p, side * (wall + 0.3), 1.25));
+      if (Math.abs(p.curve) > 1 / 120 && Math.sign(p.curve) === -side) tyres.push(at(p, side * (wall - 0.7), 0.45, { color: i % 4 < 2 ? 1 : 8 }));
+    }
+    if (i % 60 === 30) marshals.push(at(p, -(wall + 3), 1.2));
+  });
+  scatter(box(0.1, 2.5, 0.1), material(scene, '#70777c', 0.4, 1), posts);
+  scatter(B.MeshBuilder.CreateCylinder('tyre', { diameter: 1.1, height: 0.9, tessellation: 10 }, scene), material(scene, '#1b1b1d', 0.9), tyres);
+  scatter(box(2, 2.4, 2), material(scene, '#e06a1b', 0.7), marshals);
+
+  // Start line and grid boxes (main straight runs along +Z at x = 0).
+  const checks = [], grid = [];
+  for (let i = 0; i < 28; i++) checks.push({ x: -6.75 + i * 0.5, y: 0.035, z: (i % 2) * 0.5 });
+  for (let i = 0; i < 10; i++) grid.push({ x: i % 2 ? 3.2 : -3.2, y: 0.035, z: -7 - i * 8 });
+  const white = material(scene, '#e8e6df', 0.6);
+  scatter(box(0.5, 0.01, 0.5), white, checks);
+  scatter(box(2.6, 0.01, 0.2), white, grid);
+
+  // Grandstand with crowd, pit building, garages, paddock and pit lane.
+  const stand = [], seats = [], doors = [], lamps = [];
+  for (let row = 0; row < 6; row++) {
+    stand.push({ x: -25 - row * 2, y: 0.6 + row * 0.6, z: 40, s: [2, 1.2 + row * 1.2, 220] });
+    for (let z = -68; z < 148; z += 1.1) seats.push({ x: -25 - row * 2, y: 1.45 + row * 1.2, z: z + rand() * 0.5, color: 0.2 + rand() * 1.8 });
+  }
+  stand.push({ x: -31, y: 11, z: 40, s: [15, 0.4, 224] });
+  for (let z = -68; z <= 148; z += 24) stand.push({ x: -37, y: 5.5, z, s: [0.4, 11, 0.4] });
+  scatter(box(1, 1, 1), concrete(), stand);
+  scatter(box(0.5, 0.6, 0.5), material(scene, '#b8593c', 0.8), seats, true);
+  function concrete() { return material(scene, '#bdbab2', 0.85); }
+  scatter(box(1, 1, 1), material(scene, '#e6e4de', 0.6), [
+    { x: 38, y: 4, z: 40, s: [10, 8, 200] }, { x: 37, y: 8.4, z: 40, s: [13, 0.5, 204] },
+    ...[-60, 0, 60, 120].map((z) => ({ x: 60, y: 2.5, z, s: [12, 5, 30] }))]);
+  for (let z = -55; z <= 135; z += 10) doors.push({ x: 32.9, y: 1.8, z });
+  scatter(box(0.2, 3.4, 7), material(scene, '#26323d', 0.3, 0.5), doors);
+  scatter(box(9, 0.02, 260), material(scene, '#4a4b4f', 0.9), [{ x: 26, y: 0.02, z: 40 }]);
+  for (let z = -120; z <= 240; z += 60) lamps.push({ x: 21.5, y: 7, z }, { x: -21.5, y: 7, z });
+  scatter(box(0.3, 14, 0.3), material(scene, '#80868b', 0.4, 1), lamps);
+  scatter(box(1.8, 0.6, 0.6), white, lamps.map((l) => ({ ...l, y: 14 })));
+
+  // Signs: fictional brands and braking distance boards.
+  function sign(text, bg, w, h, spots) {
+    const t = new B.DynamicTexture('sign', { width: 256, height: 64 }, scene, true);
+    t.drawText(text, null, 47, 'bold italic 44px sans-serif', '#ffffff', bg);
+    const m = material(scene, '#ffffff', 0.6);
+    m.albedoTexture = t;
+    spots.forEach((p) => {
+      const s = B.MeshBuilder.CreatePlane('sign', { width: w, height: h }, scene);
+      s.position.set(p.x, p.y, p.z);
+      s.rotation.y = p.ry;
+      s.material = m;
+    });
+  }
+  const brands = [['VELOCE', '#b3231b'], ['NORDWIND', '#14497a'], ['APEX OIL', '#1c6b45']];
+  brands.forEach(([name, color], b) => sign(name, color, 8, 1.4, samples
+    .filter((p, i) => i % 75 === b * 25)
+    .map((p) => at(p, -(wall - 0.3), 1.7, { ry: Math.atan2(-p.nx, -p.nz) }))));
+  for (const d of [150, 100, 50]) {
+    sign(String(d), '#111111', 1.6, 0.9, [-9, 9].map((x) => ({ x, y: 1.2, z: 470 - d, ry: 0 })));
+  }
+}
