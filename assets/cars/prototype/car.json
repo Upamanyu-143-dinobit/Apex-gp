@@ -1,0 +1,42 @@
+{
+ "id": "prototype",
+ "name": "Prototype Formula Car",
+ "model": null,
+ "preview": null,
+ "transform": {
+  "scale": 1,
+  "rotation": [
+   0,
+   0,
+   0
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ]
+ },
+ "wheels": {
+  "fl": "wheel_fl",
+  "fr": "wheel_fr",
+  "rl": "wheel_rl",
+  "rr": "wheel_rr"
+ },
+ "visual": {
+  "paint": "#d4d7dc"
+ },
+ "physics": {
+  "mass": 800,
+  "power": 500,
+  "maxSpeed": 320,
+  "acceleration": 1,
+  "braking": 1,
+  "steering": 1,
+  "grip": 1,
+  "drag": 1,
+  "wheelbase": 3.0,
+  "trackWidth": 1.9,
+  "suspension": 1
+ },
+ "builder": "formula"
+}

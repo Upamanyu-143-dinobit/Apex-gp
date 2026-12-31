@@ -1,0 +1,6 @@
+{ "id": "test-road", "name": "Dusk test road", "model": null, "preview": null,
+  "length": 1600, "width": 14,
+  "spawn": { "position": [0, 0, 0], "rotation": [0, 0, 0] },
+  "environment": { "sunIntensity": 3, "fogDensity": 0.0035 },
+  "race": { "laps": 3, "gridPositions": [], "checkpoints": [], "startFinish": null },
+  "collision": { "enabled": true, "boundaries": { "minX": -900, "maxX": 900, "minZ": -900, "maxZ": 900 } } }

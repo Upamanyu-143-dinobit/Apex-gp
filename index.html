@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Apex</title>
+<meta name="claude:search" content="Project Apex is a 3D Formula racing prototype built with Babylon.js. Drive a placeholder race car along a dusk test road with keyboard or touch buttons, with chase, cockpit, halo, nose, rear and TV cameras, speed and gear display, and graphics settings.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="menu">
+<div id="loading" role="status" aria-live="polite"><div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h2>Starting Project Apex</h2><progress hidden></progress><small hidden></small><p>Brake in a straight line, then turn in.</p><nav></nav></div>
+<canvas id="game" aria-label="3D view of the car"></canvas>
+<div id="lens"></div>
+<div class="hud">
+  <div class="racebox"><pre id="race"></pre><button id="restart">Restart race</button></div>
+  <b id="count"></b>
+  <b id="flag"></b>
+  <div class="info card"><b id="trackName"></b><div id="wx"></div><div id="lap"></div><output id="fps"></output></div>
+  <div class="actions"><button id="camera">Camera</button><button id="reset">Reset</button><button id="hide">Hide HUD</button><button id="replayBtn">Replay</button><button id="pause">Pause</button></div>
+  <div id="dmg" class="card"></div>
+  <div class="ers" role="toolbar" aria-label="Racing controls"><button id="ersBtn" title="E">ERS</button><button id="modeBtn" title="Q">balanced</button><button id="drsBtn" title="F">DRS</button><button id="hbBtn" data-control="handbrake" title="Space">H-brake</button></div>
+  <div class="dash">
+    <div class="cluster">
+      <div class="dial power"><svg viewBox="0 0 90 90"><circle class="track" cx="45" cy="45" r="39"/><circle id="batArc" cx="45" cy="45" r="39" pathLength="100" transform="rotate(135 45 45)"/></svg>
+        <small>BATT</small><b><output id="batPct">100</output>%</b><meter id="battery" max="1" value="1" hidden></meter></div>
+      <div class="core"><div id="shift"></div><b id="gear">N</b><div id="ersText"></div><div id="drsText"></div><div id="steerbar" aria-label="Steering"><i></i></div>
+        <div class="pedals"><div class="pedal brake" id="brakeRing" role="meter" aria-label="Brake" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="25"/><circle class="fill" cx="30" cy="30" r="25" pathLength="100" transform="rotate(-90 30 30)"/></svg><b>0</b><span>Brake</span></div><div class="pedal gas" id="gasRing" role="meter" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="25"/><circle class="fill" cx="30" cy="30" r="25" pathLength="100" transform="rotate(-90 30 30)"/></svg><b>0</b><span>Throttle</span></div></div></div>
+      <div class="dial tach"><svg viewBox="0 0 150 140"><path class="track" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" pathLength="100"/><path class="red" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" pathLength="100"/><path id="revArc" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" pathLength="100"/><path class="ticks" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" pathLength="100"/></svg><small>KPH</small><b id="speed">0</b><small>RPM</small><span id="rpm">4000</span></div>
+    </div>
+  </div>
+</div>
+<button id="show">Show HUD</button>
+<div class="pad left"><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div>
+<div class="pad right"><button data-control="brake">Brake</button><button data-control="throttle">Gas</button></div>
+<main id="menu" data-screen="home">
+ <section class="home">
+  <h1>Project <em>Apex</em></h1>
+  <button class="primary" id="drive">Drive</button>
+  <button id="qualiBtn">Qualifying</button>
+  <button data-go="setup" data-tab="cars">Car selection</button>
+  <button data-go="setup" data-tab="tracks">Track selection</button>
+  <button data-go="setup" data-tab="conditions">Game setup</button>
+  <button data-go="settings">Settings</button>
+  <button id="editorOpen">Track editor</button>
+ </section>
+ <section class="editor" id="editor"></section>
+ <section class="setup card">
+  <nav><button data-tab="cars">Car</button><button data-tab="tracks">Track</button><button data-tab="conditions">Conditions</button></nav>
+  <div class="tab cars"><div class="cards" id="carCards"></div><select id="car" hidden></select><output id="note"></output><fieldset id="livery"></fieldset></div>
+  <div class="tab tracks"><div class="cards" id="trackCards"></div><select id="track" hidden></select></div>
+  <div class="tab conditions"><label>Weather <select id="weather"></select></label><label>Tyres <select id="tyre"></select></label><output id="wxInfo"></output>
+   <label>AI opponents <input id="aiOn" type="checkbox"></label>
+   <label>Number of rivals <select id="aiCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></label>
+   <label>AI difficulty <select id="aiLevel"><option value="rookie">Rookie</option><option value="amateur" selected>Amateur</option><option value="professional">Professional</option><option value="expert">Expert</option></select></label>
+   <label>Race laps <select id="aiLaps"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option></select></label>
+   <label>DRS rules <select id="drsRules"><option value="simulation">Simulation (1 s gap, from lap 2)</option><option value="arcade">Arcade (any time in a zone)</option></select></label>
+   <label>Qualifying length <select id="qualiTime"><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="480">8 minutes</option></select></label>
+   <label>Automatic incident replay <input id="autoReplay" type="checkbox" checked></label>
+   <label>Vehicle damage <input id="damageOn" type="checkbox" checked></label>
+   <label>Driving preset <select id="preset"><option value="1">Standard</option><option value="0.75">Comfort (gentler steering)</option></select></label><label>Camera <select id="view"></select></label></div>
+  <footer><button data-go="home">Back</button><button class="primary" id="start">Start driving</button></footer>
+ </section>
+ <section class="settings card">
+  <h2>Settings</h2>
+  <label>Use OG Car Model <input id="ogModel" type="checkbox" checked></label><output id="ogNote"></output>
+  <label>Master volume <input id="volMaster" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  <label>Engine volume <input id="volEngine" type="range" min="0" max="1" step="0.05" value="0.7"></label>
+  <label>Effects volume <input id="volEffects" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  <label>Ambience volume <input id="volAmbience" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+  <label>Graphics quality <select id="quality"><option value="performance">Performance</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Crowd <select id="crowdQ"><option value="off">Off</option><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Vegetation <select id="vegQ"><option value="classic">Classic Vegetation</option><option value="hd">High-Detail Low-Poly Vegetation</option></select></label><small>High-Detail may need more GPU power.</small><label>Auto resolution <input id="autoRes" type="checkbox" checked></label>
+  <label>Fog density <input id="fogAmount" type="range" min="0" max="3" step="0.05" value="1"></label>
+  <label>Bloom strength <input id="bloomAmount" type="range" min="0" max="2" step="0.05" value="1"></label>
+  <label>Bloom threshold <input id="bloomThreshold" type="range" min="0.4" max="1.5" step="0.05" value="0.85"></label>
+  <details id="grade"><summary>Color grading</summary>
+  <label>Look <select id="look"><option value="neutral">Neutral</option><option value="cinematic" selected>Cinematic</option><option value="golden">Golden hour</option><option value="cold">Cold steel</option></select></label>
+  <label>Temperature <input id="temperature" type="range" min="-1" max="1" step="0.01" value="0"></label>
+  <label>Tint <input id="tint" type="range" min="-1" max="1" step="0.01" value="0"></label>
+  <label>Contrast <input id="contrast" type="range" min="0.8" max="1.3" step="0.01" value="1"></label>
+  <label>Brightness <input id="brightness" type="range" min="-0.3" max="0.3" step="0.01" value="0"></label>
+  <label>Saturation <input id="saturation" type="range" min="0.5" max="1.4" step="0.01" value="1"></label>
+  <label>Vibrance <input id="vibrance" type="range" min="-0.3" max="0.6" step="0.01" value="0.1"></label>
+  <label>Lift <input id="lift" type="range" min="-0.05" max="0.05" step="0.01" value="0"></label>
+  <label>Gamma <input id="gamma" type="range" min="0.7" max="1.4" step="0.01" value="1"></label>
+  <label>Gain <input id="gain" type="range" min="0.8" max="1.2" step="0.01" value="1"></label>
+  <label>Shadow detail <input id="shadowLift" type="range" min="0" max="1" step="0.01" value="0.15"></label>
+  <label>LUT (.cube) <input id="lutFile" type="file" accept=".cube"></label><output id="lutNote"></output><button id="gradeReset">Reset grading</button></details>
+  <label>Wet road reflections <input id="reflections" type="checkbox" checked></label><label>Shadows <input id="shadows" type="checkbox" checked></label><label>Rain and spray effects <input id="fx" type="checkbox" checked></label><label>Depth of field <input id="dof" type="checkbox"></label>
+  <label>Exposure <input id="exposure" type="range" min="0.5" max="2" step="0.05" value="1.1"></label><label>Sunlight (resets per track) <input id="sun" type="range" min="0" max="6" step="0.1" value="3"></label>
+  <label>Chase camera distance <input id="distance" type="range" min="5" max="12" step="0.5" value="7"></label><label>Chase camera height <input id="height" type="range" min="1.5" max="5" step="0.1" value="2.4"></label>
+  <label>Steering sensitivity <input id="sensitivity" type="range" min="0.5" max="1" step="0.05" value="1"></label>
+  <label>HUD: telemetry <input id="showDash" type="checkbox" checked></label><label>HUD: damage <input id="showDamage" type="checkbox" checked></label><label>HUD: track and weather <input id="showInfo" type="checkbox" checked></label><label>On-screen driving controls <input id="touch" type="checkbox" checked></label>
+  <footer><button data-go="home" class="primary">Done</button></footer>
+ </section>
+</main>
+<button id="back">Back to editor</button>
+<div id="results" class="card" hidden><pre id="resultText"></pre><button id="toRace" class="primary">Start race</button><button id="watch">Watch replay</button><button id="closeResults">Close</button></div>
+<div id="replayUi"><b id="banner"></b><div class="card"><input id="rTime" type="range" min="0" max="1" step="0.001" aria-label="Timeline"><div id="rInfo"></div>
+ <button id="rRestart">Restart</button><button id="rBack">−5s</button><button id="rPlay">Play / pause</button><button id="rForward">+5s</button>
+ <select id="rSpeed" aria-label="Speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+ <select id="rDriver" aria-label="Driver"></select>
+ <select id="rCamera" aria-label="Camera"><option value="chase">Chase</option><option value="cockpit">Cockpit</option><option value="trackside">Trackside</option><option value="broadcast">Broadcast</option><option value="crash">Crash cam</option><option value="free">Free</option></select>
+ <select id="rEvent" aria-label="Events"></select><button id="rExit" class="primary">Exit replay</button></div></div>
+<p id="error" hidden></p>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.54.0/babylon.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.0/babylonjs.loaders.min.js"></script>
+<script type="module" src="js/ui/fullscreen.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

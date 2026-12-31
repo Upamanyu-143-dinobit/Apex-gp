@@ -1,0 +1,46 @@
+{
+ "id": "alpine",
+ "name": "Alpine",
+ "builder": "team",
+ "model": null,
+ "fallbackModel": "apex-f1/apex-f1.glb",
+ "color": "#0057b8",
+ "logo": "branding/logo.png",
+ "logoBg": "#ffffff",
+ "defaultLivery": "default",
+ "liveries": [
+  {
+   "id": "default",
+   "name": "Race",
+   "texture": "livery/default.png",
+   "og": {
+    "body": "livery/og-default-body.png",
+    "side": "livery/og-default-side.png",
+    "wing": "#ff87bc"
+   }
+  },
+  {
+   "id": "special",
+   "name": "Special edition",
+   "texture": "livery/special.png",
+   "og": {
+    "body": "livery/og-special-body.png",
+    "side": "livery/og-special-side.png",
+    "wing": "#0057b8"
+   }
+  }
+ ],
+ "physics": {
+  "mass": 800,
+  "power": 500,
+  "maxSpeed": 320,
+  "acceleration": 1,
+  "braking": 1,
+  "steering": 1,
+  "grip": 1,
+  "drag": 1,
+  "wheelbase": 3.0,
+  "trackWidth": 1.9,
+  "suspension": 1
+ }
+}
