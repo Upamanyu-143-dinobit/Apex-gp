@@ -120,7 +120,7 @@ export function createEditor({ menu, trackManager, camera, scene }) {
     const { errors } = store.validate(def);
     if (errors.length) return say(errors.join(' '));
     say('Building the track…');
-    await trackManager.load(def.id, structuredClone(def));
+    try { await trackManager.load(def.id, structuredClone(def)); } catch { return say('The track could not be built.'); }
     document.body.classList.add(mode);
     if (mode === 'testing') return menu.close();
     // 3D preview: the real track, viewed with a wide orbit camera.

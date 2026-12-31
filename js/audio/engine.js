@@ -70,7 +70,38 @@ export function createSynth(ctx) {
     src.stop(ctx.currentTime + length * 2);
   }
 
+  // Three pooled emitters follow the nearest grandstands.
+  const stands = [0, 1, 2].map((i) => {
+    const panner = node('Panner', { panningModel: 'equalpower', refDistance: 18, rolloffFactor: 1.4 });
+    panner.connect(bus.ambience);
+    return { panner, low: hiss('bandpass', 430 + i * 90, 1.3, panner), high: hiss('bandpass', 1200 + i * 230, 1.6, panner) };
+  });
+  function crowd(list, excitement) {
+    stands.forEach((e, i) => {
+      const c = list[i];
+      if (c) { set(e.panner.positionX, c.x, 0.15); set(e.panner.positionZ, -c.z, 0.15); }
+      const swell = 1 + 0.3 * Math.sin(time * (0.6 + i * 0.17)) * Math.sin(time * (0.21 + i * 0.05));
+      set(e.low.gain.gain, c ? (0.1 + excitement * 0.35) * c.size * swell : 0, 0.6);
+      set(e.high.gain.gain, c ? Math.max(0, excitement - 0.3) * 0.4 * c.size * (2 - swell) : 0, 0.5);
+    });
+  }
+
+  const played = {};
+  const CUES = { drsOn: [0.3, 660, 990], drsOff: [0.3, 700, 440], scrape: [0.12, 6000, 0.12], kerb: [0.07, 260, 0.3], gravel: [0.09, 1400, 0.16] };
+  function cue(name) {
+    const [gap, a, b] = CUES[name], now = ctx.currentTime;
+    if (now - (played[name] ?? -1) < gap) return;
+    played[name] = now;
+    if (!name.startsWith('drs')) return burst(a, b, gap);
+    const osc = node('Oscillator', { frequency: a }), gain = node('Gain', { gain: 0.08 });
+    chain(osc, gain, bus.effects);
+    osc.frequency.linearRampToValueAtTime(b, now + 0.12);
+    gain.gain.setTargetAtTime(0, now + 0.08, 0.04);
+    osc.start(); osc.stop(now + 0.25);
+  }
+
   return {
+    cue, crowd,
     volume(name, v) { set((name === 'master' ? master : bus[name]).gain, v); },
     update(dt, s) {
       time += dt;
@@ -87,7 +118,7 @@ export function createSynth(ctx) {
       set(fx.road.gain.gain, Math.min(1, speed / 80) * (s.offRoad ? 1.2 : 0.3));
       set(fx.wind.gain.gain, (speed / 90) ** 2 * 0.5, 0.2);
       set(fx.rain.gain.gain, s.rain * 0.12, 0.5);
-      set(fx.crowd.gain.gain, 0.06 + Math.sin(time * 0.7) * 0.015 + Math.sin(time * 1.9) * 0.01, 0.3);
+      set(fx.crowd.gain.gain, 0.015, 0.6); // distant bed
       if (s.hit > 1.5 && time - hitAt > 0.3) { hitAt = time; burst(700 + s.hit * 60, Math.min(1, s.hit / 18), 0.1 + s.hit / 60); }
     },
     // list: { x: metres to the right, z: metres ahead, speed }

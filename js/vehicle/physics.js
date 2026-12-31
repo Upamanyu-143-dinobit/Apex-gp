@@ -26,7 +26,7 @@ export function step(s, input, dt, CAR = DEFAULT_CAR, track = SURFACE) {
   let f = s.vx * sin + s.vz * cos;
   let side = s.vx * cos - s.vz * sin;
 
-  if (input.throttle) {
+  if (input.throttle && !(f >= s.cap)) { // no drive above the race-control limit
     if (f < -0.3) f = toward(f, 0, CAR.brake * surface * dt);
     else f += CAR.engine * surface * Math.max(0, 1 - (f / CAR.maxSpeed) ** 2) * dt + (s.boost || 0) * surface * dt; // boost: ERS
   }
@@ -38,6 +38,7 @@ export function step(s, input, dt, CAR = DEFAULT_CAR, track = SURFACE) {
   if (offRoad) resist += CAR.offRoadDrag * Math.abs(f);
   if (input.handbrake) resist += CAR.handbrakeDecel;
   f = toward(f, 0, resist * dt);
+  if (s.cap !== undefined && f > s.cap) f = toward(f, s.cap, 16 * dt); // race-control limiter
   side = toward(side, 0, (input.handbrake ? CAR.handbrakeGrip : CAR.grip) * surface * dt);
   if (!input.throttle && !input.brake && Math.hypot(f, side) < 0.3) f = side = 0;
 

@@ -3,15 +3,15 @@ export const V = (x, y, z) => new B.Vector3(x, y, z);
 
 // Smooth surface through rounded cross-sections [z, halfWidth, halfHeight, centreY, x].
 // power: 2 = oval, higher = squarer.
-export function loft(scene, sections, power = 2.6, sides = 24) {
+export function loft(scene, sections, power = 2.6, sides = 24, open = null) {
   const positions = [], uvs = [], indices = [];
   const curve = (v) => Math.sign(v) * Math.abs(v) ** (2 / power);
   sections.forEach(([z, w, h, y, x = 0], i) => {
     for (let k = 0; k <= sides; k++) {
       const a = (k / sides) * Math.PI * 2;
       positions.push(x + w * curve(Math.cos(a)), y + h * curve(Math.sin(a)), z);
-      uvs.push(k / sides * 4, z);
-      if (i && k) {
+      uvs.push(k / sides + 0.25, (z + 2) / 4.6);
+      if (i && k && !open?.(z, sections[i - 1][0], (k - 0.5) / sides)) {
         const n = i * (sides + 1) + k, m = n - sides - 1;
         indices.push(m - 1, n - 1, m, m, n - 1, n);
       }

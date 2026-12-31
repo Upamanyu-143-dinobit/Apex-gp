@@ -10,9 +10,11 @@ export function createTrackManager(scene, onLoaded) {
   function procedural(def) {
     const lists = () => [scene.meshes, scene.materials, scene.textures];
     const before = lists().map((list) => new Set(list));
-    const built = def.generator === 'circuit' ? buildCircuit(scene, def) : createRoad(scene, def);
+    let built, failure;
+    try { built = def.generator === 'circuit' ? buildCircuit(scene, def) : createRoad(scene, def); } catch (e) { failure = e; }
     const added = lists().map((list, i) => list.filter((item) => !before[i].has(item) && item !== scene.environmentBRDFTexture));
     const dispose = () => added.forEach((items) => items.forEach((item) => item.dispose()));
+    if (failure) { dispose(); throw failure; } // no half-built scenery left behind
     return { dispose, built };
   }
 
@@ -24,6 +26,7 @@ export function createTrackManager(scene, onLoaded) {
       const container = await loadModel(folder, def.model, scene);
       if (mine !== token) { container?.dispose(); return; }
       unload();
+      unload = () => {};
       let built;
       if (container) {
         container.addAllToScene();

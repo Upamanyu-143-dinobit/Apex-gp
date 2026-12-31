@@ -44,6 +44,7 @@ export function strategy(level, unit, me, others, route, finalLap) {
 export function think(d, me, others, route, p, spec, dt, orders) {
   const { samples } = route, n = samples.length, s = me.state, here = samples[me.index];
   const { level, input } = d;
+  if (orders?.limit === 0) { d.stuck = d.reverse = 0; input.throttle = false; input.brake = s.forward > 0.5; return input; }
   if ((d.timer -= dt) <= 0) { // small inconsistencies, now and then a late braking mistake
     d.timer = 1.5 + d.random() * 3;
     d.pace = 1 + (d.random() - 0.6) * level.wobble * 2 + (d.random() < level.wobble ? 0.1 : 0);

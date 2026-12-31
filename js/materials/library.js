@@ -17,14 +17,14 @@ function noise(size, cell, seed) { // tileable value noise
 const KINDS = {
   asphalt: { size: 512, bump: 2.5, h: (n) => n.fine * 0.7 + n.mid * 0.3, color: (h, n) => { const c = 34 + h * 46 + (n.wide - 0.5) * 16; return [c, c, c + 3]; }, rough: (h) => 0.92 - h * 0.18, metal: 0 },
   concrete: { size: 256, bump: 0.8, h: (n) => n.fine * 0.3 + n.mid * 0.4 + n.wide * 0.3, color: (h) => { const c = 150 + h * 55; return [c, c - 3, c - 9]; }, rough: (h) => 0.95 - h * 0.15, metal: 0 },
-  grass: { size: 512, bump: 3, h: (n) => n.blade * 0.6 + n.fine * 0.4, color: (h, n) => [44 + h * 48 + n.wide * 22, 72 + h * 66, 26 + h * 22], rough: () => 0.95, metal: 0 },
+  grass: { size: 512, bump: 3, h: (n) => n.blade * 0.6 + n.fine * 0.4, color: (h, n) => [50 + h * 40 + n.wide * 16, 66 + h * 48 + n.wide * 6, 30 + h * 22], rough: () => 0.95, metal: 0 },
   gravel: { size: 256, bump: 2.5, h: (n) => n.pebble, color: (h) => [118 + h * 70, 100 + h * 62, 72 + h * 48], rough: () => 0.98, metal: 0 },
   bark: { size: 128, bump: 3, h: (n) => n.blade, color: (h) => [48 + h * 46, 35 + h * 34, 25 + h * 24], rough: () => 0.95, metal: 0 },
   rubber: { size: 128, bump: 0.6, h: (n) => n.fine, rough: (h) => 0.86 + h * 0.1, metal: 0 },
   carbon: { size: 128, bump: 0.7, h: (n, x, y) => { const across = (Math.floor(x / 8) + Math.floor(y / 8)) % 2; return Math.sin((((across ? x : y) % 8) / 8) * Math.PI); },
     color: (h) => [14 + h * 24, 15 + h * 25, 18 + h * 27], rough: (h) => 0.42 - h * 0.12, metal: 0 },
   paint: { size: 128, bump: 0.08, h: (n) => n.fine, rough: (h) => 0.28 + h * 0.08, metal: 0.65 }, // metallic flake
-  metal: { size: 128, bump: 0.25, h: (n) => n.brush, rough: (h) => 0.22 + h * 0.18, metal: 1 },
+  metal: { size: 128, bump: 0.25, h: (n) => n.brush, rough: (h) => 0.38 + h * 0.2, metal: 1 },
 };
 
 function canvases(kind) {
@@ -82,5 +82,9 @@ export function surface(material, kind, u = 1, v = u) {
   material.useRoughnessFromMetallicTextureGreen = true;
   material.useMetallnessFromMetallicTextureBlue = true;
   material.useAmbientOcclusionFromMetallicTextureRed = true;
+  if (kind === 'grass') {
+    material.metallicF0Factor = 0;
+    material.metadata = { ...material.metadata, grass: true };
+  }
   return material;
 }

@@ -1,10 +1,16 @@
+import { GroundNoise } from './ground.js';
 import { surface } from '../materials/library.js';
 import { material } from './circuit.js';
 import { scatter, grandstand } from './props.js';
+import { crown, grassClump, materials, byCell } from './vegetation.js';
+import { attachHD } from './vegetationHD.js';
+import { monaco, coastOf } from './monaco.js';
 const B = window.BABYLON;
 
+import { buildCrowd } from '../crowd/crowd.js';
 export function createScenery(scene, route) {
   const { samples, half, wall } = route;
+  const crowd = buildCrowd(scene, route);
   let seed = 7; // same park every load
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const up = B.Vector3.Up();
@@ -13,13 +19,19 @@ export function createScenery(scene, route) {
   const at = (p, off, y, extra = {}) =>
     ({ x: p.x + p.nx * off, y: y + p.y, z: p.z + p.nz * off, ry: Math.atan2(p.tx, p.tz), ...extra });
 
-  const ground = B.MeshBuilder.CreateGround('park', { width: 2400, height: 2400, subdivisions: route.elevated ? 200 : 80, updatable: true }, scene);
-  ground.position.set(210, 0, 220);
+  const bx = samples.map((p) => p.x), bz = samples.map((p) => p.z);
+  const mid = { x: (Math.min(...bx) + Math.max(...bx)) / 2, z: (Math.min(...bz) + Math.max(...bz)) / 2 };
+  const reach = Math.max(...samples.map((p) => Math.hypot(p.x - mid.x, p.z - mid.z)));
+  const ring = reach + 500, size = 2 * (ring + 100), cells = Math.round(size / (route.elevated ? 12 : 30));
+  const coast = route.theme === 'city' ? coastOf(route) : null;
+  const ground = B.MeshBuilder.CreateGround('park', { width: size, height: size, subdivisions: cells, updatable: true }, scene);
+  ground.position.set(mid.x, 0, mid.z);
   const pos = ground.getVerticesData('position'), tint = [];
   for (let i = 0; i < pos.length; i += 3) {
     const k = 0.9 + 0.2 * Math.sin(pos[i] / 70) * Math.cos(pos[i + 2] / 90) + rand() * 0.12;
     tint.push(k, k, k * 0.9, 1);
-    pos[i + 1] = route.terrain(pos[i] + 210, pos[i + 2] + 220, 2400 / (route.elevated ? 200 : 80));
+    const gx = pos[i] + mid.x, gz = pos[i + 2] + mid.z;
+    pos[i + 1] = coast?.sea(gx, gz) ? -4 : route.terrain(gx, gz, size / cells);
   }
   ground.updateVerticesData('position', pos);
   const normals = [];
@@ -27,7 +39,8 @@ export function createScenery(scene, route) {
   ground.updateVerticesData('normal', normals);
   ground.setVerticesData('color', tint);
   ground.material = material(scene, '#ffffff', 1);
-  surface(ground.material, 'grass', 220);
+  if (coast) ground.material.albedoColor = B.Color3.FromHexString('#948d80').toLinearSpace(); // paved city
+  else { surface(ground.material, 'grass', 220); new GroundNoise(ground.material); }
   ground.receiveShadows = true;
   const rocks = [], clumps = [], soil = [];
   for (let i = 0; i < 9000 && clumps.length < 2500; i++) {
@@ -39,20 +52,13 @@ export function createScenery(scene, route) {
     else if (i % 40 === 1) soil.push({ ...spot, y: y + 0.03, s: [2 + rand() * 4, 1, 1.5 + rand() * 3] });
     else clumps.push({ ...spot, y: y + 0.2, s: [k, k, k] });
   }
-  scatter(B.MeshBuilder.CreateIcoSphere('rock', { radius: 0.7, subdivisions: 1 }, scene), material(scene, '#77746b', 0.95), rocks, true);
-  scatter(B.MeshBuilder.CreateCylinder('clump', { diameterTop: 0.5, diameterBottom: 0.1, height: 0.45, tessellation: 5, cap: B.Mesh.NO_CAP }, scene), material(scene, '#607c30', 1), clumps, true);
-  const patch = B.MeshBuilder.CreateDisc('soil', { radius: 1, tessellation: 10 }, scene);
-  patch.bakeTransformIntoVertices(B.Matrix.RotationX(Math.PI / 2));
-  if (!route.elevated) scatter(patch, material(scene, '#6b573a', 1), soil);
-  else patch.dispose();
-
   // Forest: clumped, three species, kept clear of the track and main buildings.
   const forest = [[], [], []], bushes = [], tufts = [];
   const clear = (x, z, gap) => route.nearest(x, z).distance > gap && (route.custom || !(x > -65 && x < 75 && z > -200 && z < 300));
   const xs = samples.map((p) => p.x), zs = samples.map((p) => p.z);
   const minX = route.custom ? Math.min(...xs) - 150 : -160, spanX = route.custom ? Math.max(...xs) + 150 - minX : 740;
   const minZ = route.custom ? Math.min(...zs) - 150 : -560, spanZ = route.custom ? Math.max(...zs) + 150 - minZ : 1540;
-  for (let tries = 0, made = 0; made < 2400 && tries < 9000; tries++) {
+  for (let tries = 0, made = 0; made < ({ forest: 3200, country: 800, city: 90 }[route.theme] || 2400) && tries < 12000; tries++) {
     const x = minX + rand() * spanX, z = minZ + rand() * spanZ;
     const clump = Math.sin(x / 45) + Math.cos(z / 60) + Math.sin((x + z) / 110);
     if (clump < -0.6 || !clear(x, z, wall + 7)) continue;
@@ -60,83 +66,103 @@ export function createScenery(scene, route) {
     forest[made++ % 3].push({ x, y: route.terrain(x, z), z, ry: rand() * 6, s: [k, k * (0.85 + rand() * 0.4), k], color: 0.75 + rand() * 0.5 });
   }
   samples.forEach((p) => {
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < 16; j++) {
       const side = rand() < 0.5 ? -1 : 1, x = p.x + p.nx * side * (half + 2 + rand() * 10), z = p.z + p.nz * side * (half + 2 + rand() * 10);
       if (route.nearest(x, z).distance > half + 2) tufts.push({ x, y: route.height(x, z) + 0.1, z, ry: rand() * 6, color: 0.7 + rand() * 0.6 });
     }
     const q = at(p, (rand() < 0.5 ? -1 : 1) * (wall + 2 + rand() * 5), 0.5, { color: 0.7 + rand() * 0.6 });
     if (clear(q.x, q.z, wall + 1.5)) bushes.push({ ...q, s: [1 + rand(), 0.7 + rand() * 0.6, 1 + rand()] });
   });
+  // Validation: drop anything inside the barriers (per-sample width) or a building footprint.
+  const line0 = samples[0];
+  const inStand = (x, z) => {
+    if (crowd.blocks(x, z)) return true;
+    if (!route.custom) return x > -40 && x < 75 && z > -110 && z < 200; // grandstand, pit lane, paddock
+    const dx = x - line0.x, dz = z - line0.z, along = dx * line0.tx + dz * line0.tz, out = -(dx * line0.nx + dz * line0.nz);
+    return Math.abs(along) < 34 && out > 0 && out < wall + 19;
+  };
+  const gravelAt = (p, x, z) => Math.abs(p.curve) > 1 / 180 && Math.sign((x - p.x) * p.nx + (z - p.z) * p.nz) === -Math.sign(p.curve);
+  const keep = (list, gap, verge = false) => {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const { x, z } = list[i], n = route.nearest(x, z);
+      const bad = n.distance < n.p.half + gap || inStand(x, z) || (verge && n.distance < n.p.half + route.margin && gravelAt(n.p, x, z));
+      if (bad) list.splice(i, 1);
+    }
+  };
+  forest.forEach((list) => keep(list, route.margin + 7));
+  keep(bushes, route.margin + 2);
+  keep(tufts, 2, true);
+  for (const list of [rocks, clumps, soil]) keep(list, route.margin + 1.5);
+
   const shuffle = (list) => list.sort(() => rand() - 0.5);
 
+  scatter(B.MeshBuilder.CreateIcoSphere('rock', { radius: 0.7, subdivisions: 1 }, scene), material(scene, '#77746b', 0.95), rocks, true);
+  const patch = B.MeshBuilder.CreateDisc('soil', { radius: 1, tessellation: 10 }, scene);
+  patch.bakeTransformIntoVertices(B.Matrix.RotationX(Math.PI / 2));
+  if (!route.elevated) scatter(patch, material(scene, '#6b573a', 1), soil);
+  else patch.dispose();
+
+  if (route.theme === 'city') {
+    for (const list of [...forest, bushes, tufts, clumps, rocks, soil]) list.length = 0;
+    monaco(scene, route, { coast, crowd, rand, mat: material });
+  }
+
   const bark = surface(material(scene, '#4a3626', 1), 'bark', 2);
-  const blob = (x, y, z, sx, sy) => {
-    const m = B.MeshBuilder.CreateIcoSphere('leaf', { radius: 1, subdivisions: 2, flat: true }, scene);
-    m.scaling.set(sx, sy, sx);
-    m.position.set(x, y, z);
-    return m;
-  };
-  const cone = (y, d, h) => {
-    const m = B.MeshBuilder.CreateCylinder('pine', { diameterTop: 0, diameterBottom: d, height: h, tessellation: 9 }, scene);
-    m.position.y = y;
-    return m;
-  };
-  const species = [
-    [[blob(0, 6, 0, 3, 2.6), blob(1.6, 5, 0.6, 2, 1.8), blob(-1.4, 5.4, -0.8, 2.2, 2)], '#3f6b27'],
-    [[cone(4.5, 5, 5), cone(7, 3.8, 4.5), cone(9.3, 2.6, 3.5)], '#24492a'],
-    [[blob(0, 6.5, 0, 1.6, 4.8)], '#55762c'],
-  ];
-  // Forest in 200 m cells: a detailed tree nearby, a light one far away.
-  const limb = (x, y, lean, height) => {
-    const m = B.MeshBuilder.CreateCylinder('limb', { diameterTop: 0.12, diameterBottom: 0.3, height, tessellation: 5 }, scene);
+  const veg = materials(scene);
+  const limb = (x, y, lean, height, width) => {
+    const m = B.MeshBuilder.CreateCylinder('limb', { diameterTop: width * 0.35, diameterBottom: width, height, tessellation: 8 }, scene);
     m.position.set(x, y, 0);
     m.rotation.z = lean;
     return m;
   };
-  const trunk = () => B.Mesh.MergeMeshes([limb(0, 2, 0, 4.4), limb(0.7, 3.9, -0.7, 2.2), limb(-0.6, 3.4, 0.8, 2)], true);
-  const extra = [[blob(0.4, 7.8, -0.6, 1.9, 1.6), blob(-0.9, 4.4, 1.4, 1.6, 1.4), blob(1, 6.6, 1.3, 1.5, 1.3)],
-    [cone(5.8, 4.4, 3.4), cone(8.1, 3.2, 3)], [blob(0.3, 4.2, 0.2, 1.5, 2.6), blob(-0.2, 9.4, 0, 1, 2.6)]];
-  const simple = [() => blob(0, 5.6, 0, 3.4, 3.2), () => cone(6.2, 4.8, 8.5), () => blob(0, 6.5, 0, 1.6, 4.8)];
-  const place = (mesh, mat, spots, cell, near) => {
+  const trunk = () => B.Mesh.MergeMeshes([limb(0, 3.2, 0, 6.6, 0.55), limb(0.8, 4.6, -0.7, 2.6, 0.22), limb(-0.8, 4.1, 0.8, 2.5, 0.22)], true);
+  // Each cell gets its own copy so it can be culled and switched on its own.
+  const place = (source, mat, spots, cell, level) => {
+    const mesh = source.clone('veg');
+    mesh.makeGeometryUnique();
+    mesh.setEnabled(true);
     scatter(mesh, mat, spots, true);
     mesh.alwaysSelectAsActiveMesh = false;
-    mesh.thinInstanceRefreshBoundingInfo(false); // lets off-screen cells be skipped
-    mesh.metadata.lod = { x: cell.x, z: cell.z, near };
-    mesh.setEnabled(near);
+    mesh.thinInstanceRefreshBoundingInfo(false);
+    mesh.metadata.lod = { x: cell.x, z: cell.z, level, veg: 'classic' };
+    mesh.setEnabled(level === 2);
   };
-  species.forEach(([parts, hex], n) => {
-    const leaves = material(scene, hex, 0.95);
-    const near = B.Mesh.MergeMeshes([...parts, ...extra[n]], true), wood = trunk(), far = simple[n]();
-    far.bakeCurrentTransformIntoVertices();
-    const cells = new Map();
-    for (const spot of forest[n]) {
-      const key = `${Math.floor(spot.x / 200)},${Math.floor(spot.z / 200)}`;
-      if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push(spot);
+  const shadeTex = new B.DynamicTexture('shadeTex', 64, scene, true);
+  const sg = shadeTex.getContext(), fade = sg.createRadialGradient(32, 32, 4, 32, 32, 32);
+  fade.addColorStop(0, 'rgba(0,0,0,0.6)');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = fade;
+  sg.fillRect(0, 0, 64, 64);
+  shadeTex.hasAlpha = true;
+  shadeTex.update();
+  const shade = material(scene, '#000000', 1);
+  shade.opacityTexture = shadeTex;
+  ['broadleaf', 'pine', 'poplar'].forEach((name, n) => {
+    const leaves = veg[name === 'pine' ? 'pine' : 'broadleaf'];
+    const lods = [crown(scene, name, 420), crown(scene, name, 140), crown(scene, name, 36)], wood = trunk();
+    for (const cell of byCell(forest[n], 120)) {
+      lods.forEach((m, level) => place(m, leaves, cell.list, cell, level));
+      place(wood, bark, cell.list, cell, 't');
     }
-    const copy = (mesh) => { const c = mesh.clone('tree'); c.makeGeometryUnique(); c.setEnabled(true); return c; };
-    for (const [key, list] of cells) {
-      const [i, j] = key.split(',').map(Number), cell = { x: i * 200 + 100, z: j * 200 + 100 };
-      const spots = shuffle(list);
-      place(copy(near), leaves, spots, cell, true);
-      place(copy(wood), bark, spots, cell, true);
-      place(copy(far), leaves, spots, cell, false);
-    }
-    [near, wood, far].forEach((m) => m.dispose());
-    // Soft fake tree shadows.
-    const disc = B.MeshBuilder.CreateDisc('shade', { radius: 3, tessellation: 12 }, scene);
+    [...lods, wood].forEach((m) => m.dispose());
+    const disc = B.MeshBuilder.CreateDisc('shade', { radius: 4, tessellation: 12 }, scene);
     disc.bakeTransformIntoVertices(B.Matrix.RotationX(Math.PI / 2));
-    const shade = material(scene, '#000000', 1);
-    shade.alpha = 0.3;
-    scatter(disc, shade, shuffle(forest[n]).map((p) => ({ ...p, x: p.x + 2, y: (p.y || 0) + 0.04, z: p.z + 1.5 })), true);
+    scatter(disc, shade, forest[n].map((p) => ({ ...p, x: p.x + 1, y: (p.y || 0) + 0.04, z: p.z + 0.8 })), true);
   });
-  scatter(blob(0, 0, 0, 1, 1).bakeCurrentTransformIntoVertices(), material(scene, '#35581f', 1), shuffle(bushes), true);
-  scatter(B.MeshBuilder.CreateCylinder('tuft', { diameterTop: 0, diameterBottom: 0.25, height: 0.22, tessellation: 3 }, scene),
-    material(scene, '#5d8233', 1), shuffle(tufts), true);
+  const bush = crown(scene, 'bush', 60, 60), tuft = grassClump(scene);
+  for (const cell of byCell(shuffle(bushes), 120)) place(bush, veg.broadleaf, cell.list, cell, 't');
+  const grass = shuffle([...tufts, ...clumps.map((c) => ({ ...c, y: c.y - 0.2 }))]);
+  for (const cell of byCell(grass, 60)) place(tuft, veg.grass, cell.list, cell, 'g');
+  bush.dispose();
+  tuft.dispose();
+
+  // High-detail set: built on first use, kept for instant switching, freed with this track's ground.
+  attachHD(scene, route, { forest, bushes, grass, blocked: inStand }, ground);
 
   // Barriers, fence posts, tyres, marshal posts.
   const posts = [], tyres = [], marshals = [];
   samples.forEach((p, i) => {
+    const wall = p.half + route.margin;
     for (const side of [-1, 1]) {
       if (i % 2 === 0) posts.push(at(p, side * (wall + 0.3), 1.25));
       if (Math.abs(p.curve) > 1 / 120 && Math.sign(p.curve) === -side) tyres.push(at(p, side * (wall - 0.7), 0.45, { color: i % 4 < 2 ? 1 : 8 }));
@@ -163,10 +189,13 @@ export function createScenery(scene, route) {
   scatter(box(2.04, 0.7, 1.2), glass, marshals.map((m) => ({ ...m, y: m.y + 0.5 })));
   // Distant hills give the horizon depth.
   const hill = B.MeshBuilder.CreateIcoSphere('hill', { radius: 1, subdivisions: 3 }, scene);
-  scatter(hill, material(scene, '#2f4a2c', 1), Array.from({ length: 36 }, (_, i) => {
-    const a = (i / 36) * Math.PI * 2;
-    return { x: 210 + Math.cos(a) * 1150, y: -10, z: 220 + Math.sin(a) * 1150, ry: a, s: [150 + rand() * 90, 45 + rand() * 75, 150 + rand() * 90], color: 0.8 + rand() * 0.4 };
-  }));
+  const hills = Array.from({ length: 40 }, (_, i) => {
+    const a = (i / 40) * Math.PI * 2;
+    return { x: mid.x + Math.cos(a) * ring, y: -10, z: mid.z + Math.sin(a) * ring, ry: a, s: [150 + rand() * 90, 45 + rand() * 75, 150 + rand() * 90], color: 0.8 + rand() * 0.4 };
+  });
+  // Monaco: open sea on one side, so no hills there.
+  scatter(hill, material(scene, '#2f4a2c', 1), hills.filter((h) => !coast || (h.x - mid.x) * coast.dx + (h.z - mid.z) * coast.dz < 0));
+
 
   // Floodlights beside every circuit, skipped where another stretch of road is too close.
   const lamps = samples.filter((_, i) => i % 24 === 0).map((p, i) => at(p, (i % 2 ? 1 : -1) * (wall + 2.5), 9))

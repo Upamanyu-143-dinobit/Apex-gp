@@ -40,12 +40,26 @@ export function createRoute(def) {
     p.curve = Math.atan2(a.tz * b.tx - a.tx * b.tz, a.tx * b.tx + a.tz * b.tz) / 24;
   });
 
+  // Spatial grid: same answer as a full scan, but only checks nearby samples.
+  const CELL = 24, grid = new Map(), key = (i, j) => i * 100003 + j;
+  samples.forEach((p, i) => {
+    const k = key(Math.floor(p.x / CELL), Math.floor(p.z / CELL));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(i);
+  });
   const nearest = (x, z) => {
     let index = 0, best = Infinity;
-    for (let i = 0; i < count; i++) {
+    const test = (i) => {
       const d = (samples[i].x - x) ** 2 + (samples[i].z - z) ** 2;
-      if (d < best) { best = d; index = i; }
+      if (d < best || (d === best && i < index)) { best = d; index = i; }
+    };
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    for (let r = 0; r <= 5 && !(r && best <= ((r - 1) * CELL) ** 2); r++) {
+      for (let a = -r; a <= r; a++) {
+        for (let b = -r; b <= r; b += Math.abs(a) === r ? 1 : 2 * r || 1) grid.get(key(cx + a, cz + b))?.forEach(test);
+      }
     }
+    if (best > (5 * CELL) ** 2) for (let i = 0; i < count; i++) test(i); // far off track
     return { index, p: samples[index], distance: Math.sqrt(best) };
   };
   const half = def.width / 2, wall = def.collision.wallDistance;
@@ -82,7 +96,7 @@ export function createRoute(def) {
   const pose = { y: 0, along: 0, across: 0 };
 
   return {
-    samples, length, half, wall, margin, elevated, custom: !!def.custom, nearest, height, terrain,
+    samples, length, half, wall, margin, elevated, custom: !!def.custom, country: def.country, theme: def.theme, nearest, height, terrain,
     surface: {
       halfWidth: half + 1.2,
       samples,

@@ -25,6 +25,9 @@ export function createController(car) {
   return {
     state,
     offRoad: () => !!surface.offRoad?.(state),
+    get spec() { return spec; },
+    height: (x, z, h) => surface.pose?.(x, z, h).y || 0,
+    onKerb: () => !!surface.samples && !surface.offRoad(state) && surface.offRoad({ x: state.x + Math.cos(state.heading) * 1.7, z: state.z - Math.sin(state.heading) * 1.7 }) !== surface.offRoad({ x: state.x - Math.cos(state.heading) * 1.7, z: state.z + Math.sin(state.heading) * 1.7 }),
     setSpec(next) { spec = next; },
     setTrack(nextSpawn, nextSurface) { spawn = nextSpawn; surface = nextSurface; sync(); },
     update(input, dt) {

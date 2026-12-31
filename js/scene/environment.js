@@ -41,7 +41,7 @@ function skyColor(d) {
   // Dark skyline shapes break up the horizon in glossy reflections.
   const a = Math.atan2(d.z, d.x);
   const skyline = d.y > 0 && d.y < 0.03 + 0.025 * Math.sin(a * 13) * Math.sin(a * 7);
-  if (skyline && sun < 0.95) return [52, 38, 48];
+  if (skyline && sun < 0.95) return color.map((c) => c * 0.86); // soft distant land, not a dark cut-out
   color[0] += cloud + disc; color[1] += cloud * 0.6 + disc; color[2] += cloud * 0.55 + disc;
   return [color[0] + glow + strip, color[1] + glow * 0.8 + strip, color[2] + glow * 0.5 + strip];
 }
@@ -97,13 +97,17 @@ export function createEnvironment(scene) {
   box.applyFog = false;
 
   scene.fogMode = B.Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.008;
+  scene.fogDensity = 0.0035;
   scene.fogColor = new B.Color3(0.6, 0.37, 0.28);
 
   const sun = new B.DirectionalLight('sun', SUN_DIRECTION.scale(-1), scene);
   sun.position = SUN_DIRECTION.scale(30);
   sun.diffuse = new B.Color3(1, 0.76, 0.52);
   sun.intensity = 3;
+  // Fixed-size shadow box: auto-fitting resized the texels as the car turned (shimmer).
+  sun.shadowFrustumSize = 14;
+  sun.shadowMinZ = 1;
+  sun.shadowMaxZ = 60;
   // Cool fill from above so shaded sides are not flat black.
   const fill = new B.HemisphericLight('fill', B.Vector3.Up(), scene);
   fill.diffuse = new B.Color3(0.45, 0.55, 0.85);

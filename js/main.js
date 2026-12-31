@@ -1,3 +1,8 @@
+import { loading } from './ui/loading.js';
+import * as team from './cars/teamCar.js';
+import { tuneMaterials } from './materials/tune.js';
+import { createDiagnostics } from './rendering/diagnostics.js';
+import { createPerf } from './rendering/perf.js';
 import { defaultQuality } from './config/quality.js';
 import { createEnvironment } from './scene/environment.js';
 import { loadJson } from './assets/loader.js';
@@ -9,6 +14,8 @@ import { createGrading } from './rendering/grading.js';
 import { createAtmosphere } from './rendering/atmosphere.js';
 import { createReflections } from './rendering/reflections.js';
 import { createLod } from './scene/lod.js';
+import { createFx } from './race/fx.js';
+import { updateCrowd } from './crowd/crowd.js';
 import { createAudio } from './audio/audio.js';
 import { createReplay } from './replay/replay.js';
 import { createHybridManager } from './hybrid/manager.js';
@@ -24,11 +31,15 @@ import { createInput } from './input/input.js';
 import { createCameraManager } from './camera/cameraManager.js';
 import { createHud } from './ui/hud.js';
 
+import { createLiveryUi } from './cars/livery.js';
+
 function start() {
   const B = window.BABYLON;
   const canvas = document.getElementById('game');
   const engine = new B.Engine(canvas, true, { stencil: true });
   const scene = new B.Scene(engine);
+  tuneMaterials(scene);
+  createLiveryUi(scene, document.getElementById('livery'));
 
   const camera = new B.ArcRotateCamera('camera', -2.1, 1.3, 8, new B.Vector3(0, 0.5, 0), scene);
   camera.attachControl(canvas, true);
@@ -88,6 +99,11 @@ function start() {
     lod(dt, select.value);
     reflect(dt, select.value);
     atmosphere.update(dt, weather, race.models);
+    const crowd = updateCrowd(dt, document.getElementById('crowdQ').value, race.core, controller.state, camera.globalPosition);
+    if (!menu.active && !replay.active && !loading.busy && race.pending) {
+      loading.run('Forming the grid', () => { if (race.prepare()) { damage.reset(); cameras.reset(); resetLaps(); } }).catch(() => {});
+    }
+    if (loading.busy) { audio.pause(); cameras.update(dt); return; } // countdown and physics wait
     if (menu.active) { audio.pause(); return menu.idle(dt); }
     if (replay.active) {
       replay.update(dt);
@@ -102,13 +118,15 @@ function start() {
     weather.update(dt, controller.state.forward);
     controller.state.grip = weather.model.grip;
     hybrid.update(dt, input, race.core, weather.model.wet);
-    const flap = car.root.getDescendants(false).find((n) => n.name === 'rearFlap');
+    if (!car.root.flap || car.root.flap.isDisposed()) car.root.flap = car.root.getDescendants(false).find((n) => n.name === 'rearFlap');
+      const flap = car.root.flap;
     if (flap) flap.position.y = hybrid.unit.open * 0.07;
     controller.update(input, dt);
     race.update(dt, weather.model.grip);
     audio.update(dt, controller.state, input, {
-      rain: weather.model.rain, camera, offRoad: controller.offRoad(), cars: race.core?.rivals.map((c) => c.state),
+      crowd, rain: weather.model.rain, camera, offRoad: controller.offRoad(), cars: [...(race.core?.rivals.map((c) => c.state) || []), ...(race.safetyState ? [race.safetyState] : [])],
     }); // also before damage clears the impact
+    fx(dt, input, race.core);
     replay.record(dt, input); // before damage clears the impact
     damage.update(dt);
     car.animate?.(controller.state, input, dt);
@@ -145,34 +163,84 @@ function start() {
     setSky(def.environment?.sky === 'day' ? 'day' : 'dusk');
     sun.intensity = def.environment?.sunIntensity ?? 3;
     document.getElementById('sun').value = sun.intensity;
-    scene.fogDensity = def.environment?.fogDensity ?? 0.008;
+    scene.fogDensity = def.environment?.fogDensity ?? 0.0035;
     scene.fogColor = def.environment?.sky === 'day' ? new B.Color3(0.6, 0.7, 0.8) : new B.Color3(0.6, 0.37, 0.28);
     weather.rebase(surface);
+    syncModel();
     applyQuality.refresh();
     note(fallback ? `${def.name}: model missing, using the test road.` : '');
   });
+  // Swapping models mid-race would reset the grid, so it waits until the race is left.
+  function syncModel() {
+    const box = document.getElementById('ogModel'), select = document.getElementById('car');
+    const wait = !!race.core && team.og() !== box.checked;
+    document.getElementById('ogNote').textContent = wait ? 'Applies when you restart or quit from the pause menu.' : '';
+    if (!wait && team.setOg(box.checked) && team.has(select.value)) carManager.load(select.value).catch(() => {});
+  }
+  document.getElementById('ogModel').addEventListener('change', syncModel);
   const note = (text) => { document.getElementById('note').textContent = text; };
 
   const audio = createAudio();
+  const fx = createFx(scene, { audio, controller, hybrid });
   const lod = createLod(scene, camera);
   const reflect = createReflections(scene, camera, car, weather);
   const replay = createReplay({ camera, cameras, car, controller, race, weather, damage, hybrid });
   const menu = createMenu({ scene, camera, cameras, weather, damage, sun });
 
+  // Ready means shaders and textures are compiled and two frames have been drawn (15 s cap).
+  loading.setReady(async () => {
+    const next = () => new Promise((r) => requestAnimationFrame(r));
+    const end = performance.now() + 15000;
+    do { await next(); } while (!scene.isReady() && performance.now() < end);
+    await next(); await next();
+  });
+  // Every track and car change (menus, restart, quit, editor) goes through these two.
+  const buildTrack = trackManager.load, buildCar = carManager.load;
+  let wanted, built;
+  trackManager.load = (id, given) => {
+    const name = given?.name || document.querySelector(`#track option[value="${id}"]`)?.textContent;
+    const message = id === wanted ? 'Resetting the circuit' : id.startsWith('custom-') ? 'Building your circuit' : 'Loading circuit';
+    wanted = id;
+    const last = built;
+    return loading.run(name && name !== id ? `${message}: ${name}` : message, async () => { await buildTrack(id, given); built = [id, given]; },
+      { retry: () => trackManager.load(id, given).catch(() => {}), restore: last && (() => trackManager.load(...last).catch(() => {})) });
+  };
+  carManager.load = (id) => loading.run('Preparing your car', () => buildCar(id), { retry: () => carManager.load(id).catch(() => {}) });
+  // Settings that rebuild graphics: paint the overlay, then let the normal listeners run.
+  let replaying = false;
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (replaying || !(el.id === 'quality' || (el.id === 'vegQ' && el.value === 'hd'))) return;
+    e.stopImmediatePropagation();
+    loading.run(el.id === 'vegQ' ? 'Growing detailed vegetation' : 'Applying graphics settings', () => {
+      replaying = true;
+      try { el.dispatchEvent(new Event('change', { bubbles: true })); } finally { replaying = false; }
+    }).catch(() => {});
+  }, true);
+  let restored;
+  engine.onContextLostObservable.add(() => loading.run('Restoring graphics', () => new Promise((r) => { restored = r; })).catch(() => {}));
+  engine.onContextRestoredObservable.add(() => restored?.());
+
   menu.useEditor(createEditor({ menu, trackManager, camera, scene }));
 
-  async function boot() {
+  async function boot(progress) {
+    await progress(0, 4);
     const registry = await loadJson('assets/registry.json', { cars: ['prototype'], tracks: ['test-road'] });
     registry.tracks.push(...Object.keys(customTracks()));
+    let step = 1;
+    await progress(step, 4);
     for (const [elementId, ids, manager] of [['track', registry.tracks, trackManager], ['car', registry.cars, carManager]]) {
       const menu = document.getElementById(elementId);
       ids.forEach((id) => menu.add(new Option(id, id)));
-      menu.addEventListener('change', () => { manager.load(menu.value); menu.blur(); });
+      menu.addEventListener('change', () => { manager.load(menu.value).catch(() => {}); menu.blur(); });
       await manager.load(ids[0]);
+      await progress(++step, 4);
     }
     await menu.ready();
+    await progress(4, 4);
   }
-  boot().catch((err) => note(`Loading failed: ${err.message}`));
+  loading.run('Starting Project Apex', boot, { retry: () => location.reload(), timeout: 120000 })
+    .catch((err) => note(`Loading failed: ${err.message}`));
 
   // Portrait screens need a wider view to keep the whole car visible.
   const resize = () => {
@@ -185,13 +253,20 @@ function start() {
 
   const fps = document.getElementById('fps');
   setInterval(() => { fps.value = `${engine.getFps().toFixed(0)} fps`; }, 500);
-  engine.runRenderLoop(() => scene.render());
+  const perf = createPerf(engine, scene, () => select.value);
+  const diag = createDiagnostics(engine, () => applyQuality.refresh());
+  engine.runRenderLoop(() => {
+    if (diag.lost) return; // game state is untouched while the GPU context is gone
+    try { perf.apply(); diag.tick(); scene.render(); perf(); }
+    catch (e) { diag.record('render-exception', e.stack || e); }
+  });
 }
 
 try {
   start();
 } catch (err) {
   console.error(err);
+  loading.dismiss();
   const box = document.getElementById('error');
   box.textContent = `The 3D view could not start. Check your internet connection and that WebGL is on, then reload. (${err.message})`;
   box.hidden = false;

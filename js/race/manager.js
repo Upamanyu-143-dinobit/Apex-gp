@@ -2,9 +2,11 @@
 import { createRaceCore } from './core.js';
 import { createFormulaCar } from '../cars/formulaCar.js';
 import { createVehicle } from '../scene/vehicle.js';
+import { createSafetyCar } from '../cars/safetyCar.js';
 import { CAR } from '../vehicle/config.js';
+import * as team from '../cars/teamCar.js';
 const B = window.BABYLON;
-const COLORS = ['#1456b8', '#e8b000', '#0f8a5f', '#d8d8d8', '#7a2fb5', '#ff6a00', '#10b4c4'];
+const COLORS = ['#1456b8', '#e8b000', '#0f8a5f', '#d8d8d8', '#7a2fb5', '#ff6a00', '#10b4c4', '#e0367a', '#7bd12a', '#8a5a2b', '#2a2a2e'];
 
 export function createRaceManager(scene, controller, hybrid) {
   const $ = (id) => document.getElementById(id);
@@ -12,21 +14,23 @@ export function createRaceManager(scene, controller, hybrid) {
   let quali = false, order = null, qualiPos = 0, safety = null, shown = false, passed = 0;
 
   function clear() {
-    models.forEach((m) => m.root.dispose(false, true));
+    models.forEach((m) => (m.dispose ? m.dispose() : m.root.dispose(false, true)));
     models = [];
     safety?.root.dispose(false, true);
     safety = null;
     $('results').hidden = true;
     race = null;
+    delete controller.state.cap;
     $('race').textContent = $('count').textContent = '';
     if (track) controller.setTrack(track.spawn, track.surface);
   }
   function model(k) {
+    if (team.ready()) return team.rival(scene, k, def?.id);
     const before = new Set(scene.materials);
     const m = def?.builder === 'formula' ? createFormulaCar(scene) : createVehicle(scene);
     // Rename, so graphics presets and car paint still find only the player's materials.
     scene.materials.filter((x) => !before.has(x) && x !== scene.defaultMaterial).forEach((x) => {
-      if (x.name === 'paint') x.albedoColor = B.Color3.FromHexString(COLORS[k]).toLinearSpace();
+      if (x.name.startsWith('paint')) x.albedoColor = B.Color3.FromHexString(COLORS[k]).toLinearSpace();
       x.name = `ai_${x.name}`;
     });
     return m;
@@ -48,7 +52,7 @@ export function createRaceManager(scene, controller, hybrid) {
     controller.setTrack(race.grid, track.surface);
     controller.reset();
     models = race.rivals.map((c, k) => model(k));
-    if (!quali) { safety = model(1); safety.root.setEnabled(false); }
+    if (!quali) { safety = createSafetyCar(scene); safety.root.setEnabled(false); }
     shown = false; passed = 0;
     return true;
   }
@@ -64,6 +68,8 @@ export function createRaceManager(scene, controller, hybrid) {
     if (dist === null) return;
     const S = track.surface.samples, p = S[Math.round((((dist % race.length) + race.length) % race.length) / race.length * S.length) % S.length];
     place(safety, p.x, p.z, Math.atan2(p.tx, p.tz));
+    safety.root.flash();
+    safety.state = { x: p.x, z: p.z, forward: 24 }; // for its engine sound
   }
   const clock = (t) => (t ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : 'no time');
   function results() {
@@ -81,7 +87,8 @@ export function createRaceManager(scene, controller, hybrid) {
     race.rivals.forEach((c, k) => {
       const m = models[k], s = c.state;
       place(m, s.x, s.z, s.heading);
-      const flap = m.root.getDescendants(false).find((n) => n.name === 'rearFlap');
+      if (!m.root.flap || m.root.flap.isDisposed()) m.root.flap = m.root.getDescendants(false).find((n) => n.name === 'rearFlap');
+      const flap = m.root.flap;
       if (flap) flap.position.y = c.unit.open * 0.07; // DRS flap lifts
       for (const w of m.wheels) {
         w.spin.rotation.x += (s.forward * dt) / CAR.wheelRadius;
@@ -92,9 +99,7 @@ export function createRaceManager(scene, controller, hybrid) {
   function panel() {
     const order = race.standings(), you = race.you, quali = race.quali;
     const status = race.countdown > 0 ? 'On the grid' : you.finished ? `Finished P${order.indexOf(you) + 1}` : 'Racing';
-    const flag = race.control.flag;
-    $('flag').textContent = flag === 'sc' ? 'SAFETY CAR · no overtaking' : flag === 'yellow' ? 'YELLOW FLAG' : '';
-    if (quali) {
+        if (quali) {
       $('race').textContent = [`QUALIFYING ${clock(Math.max(0.01, race.quali - race.time))}${you.invalid ? ' · lap invalid' : ''}`, ...order.map((c, i) => `${i + 1}. ${c.name}  ${clock(c.best)}`)].join('\n');
       return;
     }
@@ -106,17 +111,20 @@ export function createRaceManager(scene, controller, hybrid) {
   $('toRace').addEventListener('click', () => { $('aiOn').checked = true; quali = false; dirty = true; $('results').hidden = true; });
   $('closeResults').addEventListener('click', () => { $('results').hidden = true; });
   $('qualiBtn').addEventListener('click', () => { quali = true; dirty = true; });
-  $('start').addEventListener('click', () => { if (quali) { quali = false; dirty = true; } });
+  document.addEventListener('click', (e) => { if (e.target.id === 'start' && quali) { quali = false; dirty = true; } });
   $('restart').addEventListener('click', () => { dirty = true; });
 
   return {
     setTrack(spawn, surface) { clear(); track = { spawn, surface }; dirty = true; order = null; qualiPos = 0; },
     setCar(carDef, carSpec) { def = carDef; spec = carSpec; dirty = true; },
+    // True when the next prepare() will build rival cars.
+    get pending() { return !!(dirty && track?.surface.samples && def && (quali || $('aiOn').checked)); },
     // True when a new race was just set up (the caller resets cameras and damage).
     prepare: () => (dirty && track && def ? begin() : false),
     get holding() { return !!race && race.countdown > 0; },
     get core() { return race; },
     get models() { return models; },
+    get safetyState() { return safety?.root.isEnabled() ? safety.state : null; },
     place, placeSafety,
     get results() { return results; },
     update(dt, grip) {
@@ -124,10 +132,11 @@ export function createRaceManager(scene, controller, hybrid) {
       race.update(dt, grip, { sim: $('drsRules').value === 'simulation', wet: hybrid.wet });
       draw(dt);
       const ctl = race.control;
+      controller.state.cap = ctl.cap(race.you);
       placeSafety(ctl.flag === 'sc' ? ctl.sc : null);
       // Gaining places under a flag costs the player 5 s.
       const rank = race.standings().indexOf(race.you);
-      if (ctl.flag === 'sc' && rank < passed && ctl.who !== race.you && !(ctl.who?.speed < 8)) { race.you.penalty += 5; ctl.events.push({ time: race.time, text: 'Penalty: passed under safety car' }); }
+      if (ctl.cap(race.you) !== undefined && rank < passed && ctl.who !== race.you && !(ctl.who?.speed < 8)) { race.you.penalty += 5; ctl.events.push({ time: race.time, text: 'Penalty: passed under race control' }); }
       passed = rank;
       if (race.over && !shown) results();
       const c = race.countdown;

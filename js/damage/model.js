@@ -2,6 +2,9 @@
 export const PARTS = { frontWing: 'Front wing', rearWing: 'Rear wing', suspension: 'Suspension', wheels: 'Wheels', steering: 'Steering', chassis: 'Chassis' };
 export const RULES = { minSpeed: 4, fullSpeed: 34, release: 0.5 }; // m/s into the obstacle, seconds
 
+// Central switch for collision damage and its handling penalties.
+export const config = { vehicleDamageEnabled: true };
+
 export function createDamageModel() {
   const m = { parts: {}, side: 1, contact: 0 };
   m.reset = () => { for (const k in PARTS) m.parts[k] = 0; m.contact = 0; };
@@ -11,6 +14,7 @@ export function createDamageModel() {
   m.impact = (speed, forward, right) => {
     const fresh = m.contact <= 0;
     m.contact = RULES.release;
+    if (!config.vehicleDamageEnabled) return false;
     if (!fresh || speed < RULES.minSpeed) return false;
     const s = Math.min(1, (speed - RULES.minSpeed) / (RULES.fullSpeed - RULES.minSpeed));
     m.side = right < 0 ? -1 : 1;
@@ -26,6 +30,7 @@ export function createDamageModel() {
   m.tick = (dt) => { m.contact -= dt; };
   // Undamaged, this returns the same handling numbers as the input.
   m.apply = (spec) => {
+    if (!config.vehicleDamageEnabled) return { ...spec, pull: 0 };
     const p = m.parts;
     return { ...spec,
       maxSteer: spec.maxSteer * (1 - 0.25 * p.frontWing),

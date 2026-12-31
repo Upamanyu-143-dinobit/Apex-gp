@@ -25,7 +25,7 @@ export function createRendering(engine, scene, camera, sun, casters, atmosphere,
     const list = shadows.getShadowMap().renderList;
     list.length = 0;
     scene.meshes.forEach((m) => {
-      if (m.metadata?.instances) m.thinInstanceCount = Math.floor(m.metadata.instances * q.density);
+      if (m.metadata?.instances) m.thinInstanceCount = Math.max(1, Math.floor(m.metadata.instances * q.density));
     });
     casters.filter((m) => !m.material || m.material.alpha === 1).forEach((m) => list.push(m));
     const paint = scene.getMaterialByName('paint');
@@ -44,10 +44,10 @@ export function createRendering(engine, scene, camera, sun, casters, atmosphere,
     engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, q.pixelRatio));
 
     if (q.ssao && B.SSAO2RenderingPipeline.IsSupported) {
-      ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
+      ssao = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera]);
       ssao.radius = 0.6;
       ssao.totalStrength = 1;
-      ssao.samples = 16;
+      ssao.samples = q.ssao;
       ssao.maxZ = 60;
     }
 
@@ -60,6 +60,7 @@ export function createRendering(engine, scene, camera, sun, casters, atmosphere,
     pipeline.bloomThreshold = 0.75;
     pipeline.bloomWeight = 0.35;
     pipeline.bloomKernel = 64;
+    pipeline.bloomScale = q.bloomScale;
     atmosphere?.attach(pipeline);
     grading?.build(); // last: grades the finished, tone-mapped image
 
@@ -76,8 +77,8 @@ export function createRendering(engine, scene, camera, sun, casters, atmosphere,
   function applyQuality(name) {
     const q = QUALITY[name];
     if (name !== current) { build(q); current = name; }
-    pipeline.depthOfFieldEnabled = dof.checked && name !== 'low';
-    dof.disabled = name === 'low';
+    pipeline.depthOfFieldEnabled = dof.checked && !['low', 'performance'].includes(name);
+    dof.disabled = ['low', 'performance'].includes(name);
     pipeline.depthOfField.focalLength = 50;
     pipeline.depthOfField.fStop = 2.8;
   }

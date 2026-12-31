@@ -63,9 +63,9 @@ export function createWeatherManager(scene, camera, sun, car) {
       model.update(dt);
       const { cloud, rain, wet } = model;
       sun.intensity = base.sun * (1 - 0.82 * cloud);
-      scene.environmentIntensity = 0.9 - 0.2 * cloud - 0.1 * rain;
+      scene.environmentIntensity = 0.8 - 0.15 * cloud - 0.1 * rain;
       const fill = scene.getLightByName('fill');
-      fill.intensity = 0.35 + 0.35 * cloud;
+      fill.intensity = 0.45 + 0.3 * cloud;
       scene.fogDensity = base.fogDensity + 0.0006 * cloud + 0.0055 * rain;
       B.Color3.LerpToRef(base.fog, grey, cloud, scene.fogColor);
       if (road) {

@@ -2,6 +2,8 @@ import { loadJson, loadModel } from './loader.js';
 import { createFormulaCar } from '../cars/formulaCar.js';
 import { createVehicle } from '../scene/vehicle.js';
 import { CAR } from '../vehicle/config.js';
+import { applyLivery } from '../cars/livery.js';
+import * as team from '../cars/teamCar.js';
 const B = window.BABYLON;
 
 // JSON values are relative to the original M3 tuning, so 1 / 800 kg / 500 = unchanged.
@@ -57,6 +59,14 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
   }
 
   function procedural(def) {
+    if (def.builder === 'team' && team.ready()) {
+      const car = team.build(scene, def.id, team.chosen(def.id));
+      car.root.parent = rig.root;
+      rig.wheels.push(...car.wheels);
+      [rig.root, car.root, ...car.root.getDescendants(false)].forEach((n) => n.computeWorldMatrix(true));
+      rig.animate = car.animate;
+      return car.dispose;
+    }
     const visual = def.builder === 'formula' ? createFormulaCar(scene) : createVehicle(scene);
     visual.root.parent = rig.root;
     rig.wheels.push(...visual.wheels);
@@ -66,6 +76,7 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
     if (def.visual?.paint) {
       scene.getMaterialByName('paint').albedoColor = B.Color3.FromHexString(def.visual.paint).toLinearSpace();
     }
+    if (def.builder === 'formula') applyLivery(scene);
     return () => visual.root.dispose(false, true);
   }
 
@@ -74,6 +85,7 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
       const mine = ++token;
       const folder = `assets/cars/${id}/`;
       const def = await loadJson(`${folder}car.json`, { id: 'prototype', name: 'Prototype Formula Car' });
+      await team.preload(scene);
       const container = await loadModel(folder, def.model, scene);
       if (mine !== token) { container?.dispose(); return; } // a newer choice won
       beforeUnload();
@@ -81,6 +93,7 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
       rig.animate = null;
       rig.wheels.length = 0;
       unload = container ? fromModel(container, def) : procedural(def);
+      team.badge(def.id);
       onLoaded({ def, spec: toSpec(def.physics), fallback: !container && !!def.model });
     },
   };

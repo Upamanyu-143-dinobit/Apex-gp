@@ -1,3 +1,4 @@
+import { addRainLight } from '../scene/rainLight.js';
 import { surface } from '../materials/library.js';
 // Fictional open-wheel car. +Z forward, ground at y = 0, wheel radius 0.36.
 import { loft, tube, wing, V } from './shapes.js';
@@ -33,6 +34,8 @@ export function createFormulaCar(scene) {
   const visor = mat('visor', [0.02, 0.04, 0.08], 0.9, 0.05);
   const disc = mat('brakeDisc', [0.12, 0.11, 0.1], 0.8, 0.5);
 
+  const coat = (name) => { const m = mat(name, [0.55, 0.015, 0.02], 0.7, 0.3); m.clearCoat.isEnabled = true; return m; };
+  const side = coat('paintSide'), front = coat('paintFront'), rear = coat('paintRear');
   surface(paint, 'paint', 6);
   surface(carbon, 'carbon', 6);
   surface(rubber, 'rubber', 4);
@@ -60,18 +63,19 @@ export function createFormulaCar(scene) {
     return m;
   };
 
-  // Nose, chassis sides around the open cockpit, sidepods, engine cover.
-  add(loft(scene, [[2.5, 0.05, 0.035, 0.27], [2.25, 0.11, 0.07, 0.31], [1.7, 0.17, 0.11, 0.39], [1.1, 0.25, 0.17, 0.44], [0.55, 0.33, 0.2, 0.43]]), paint);
-  add(loft(scene, [[0.55, 0.33, 0.12, 0.35], [-0.55, 0.36, 0.12, 0.35]], 4), carbon);
+  // One continuous shell from nose to tail, open over the cockpit.
+  add(loft(scene, [[2.55, 0.045, 0.035, 0.27], [2.25, 0.11, 0.07, 0.31], [1.7, 0.17, 0.11, 0.38], [1.1, 0.25, 0.17, 0.43], [0.55, 0.32, 0.21, 0.43], [0.45, 0.33, 0.22, 0.43], [0.1, 0.35, 0.23, 0.43], [-0.42, 0.34, 0.23, 0.44], [-0.46, 0.27, 0.36, 0.63], [-0.8, 0.23, 0.29, 0.61], [-1.35, 0.15, 0.19, 0.49], [-1.95, 0.06, 0.08, 0.39]], 2.6, 48,
+    (z, prev, u) => prev <= 0.45 && z >= -0.42 && u > 0.1 && u < 0.4), paint);
+  add(loft(scene, [[0.5, 0.29, 0.08, 0.33], [-0.45, 0.3, 0.08, 0.33]], 4), carbon); // cockpit floor
   for (const s of [-1, 1]) {
-    add(loft(scene, [[0.57, 0.06, 0.1, 0.52, s * 0.27], [0.1, 0.09, 0.14, 0.53, s * 0.29], [-0.55, 0.09, 0.15, 0.54, s * 0.27]]), paint);
-    add(loft(scene, [[0.4, 0.2, 0.15, 0.4, s * 0.55], [0.1, 0.25, 0.17, 0.39, s * 0.57], [-0.6, 0.21, 0.14, 0.35, s * 0.5], [-1.35, 0.08, 0.08, 0.3, s * 0.3]], 3), paint);
+    add(loft(scene, [[0.4, 0.2, 0.15, 0.4, s * 0.48], [0.1, 0.27, 0.17, 0.39, s * 0.49], [-0.6, 0.21, 0.14, 0.35, s * 0.5], [-1.35, 0.08, 0.08, 0.3, s * 0.3]], 3), side);
     add(loft(scene, [[0.425, 0.15, 0.09, 0.43, s * 0.55], [0.39, 0.16, 0.1, 0.43, s * 0.55]]), carbon); // inlet
     add(tube(scene, [[s * 0.33, 0.63, 0.35], [s * 0.53, 0.68, 0.33]], 0.012), carbon); // mirror stalk
     add(box(0.15, 0.07, 0.05, s * 0.58, 0.69, 0.33), paint);
   }
-  add(loft(scene, [[-0.42, 0.14, 0.17, 0.82], [-0.75, 0.2, 0.22, 0.72], [-1.3, 0.14, 0.17, 0.55], [-1.95, 0.06, 0.08, 0.4]], 2.2), paint);
   add(loft(scene, [[-0.38, 0.09, 0.09, 0.87], [-0.42, 0.11, 0.11, 0.86]]), carbon); // air intake
+  add(tube(scene, [[0.07, 0.16, 2.3], [0.06, 0.3, 2.35]], 0.018), carbon); // front wing pylons
+  add(tube(scene, [[-0.07, 0.16, 2.3], [-0.06, 0.3, 2.35]], 0.018), carbon);
   add(box(0.015, 0.22, 0.7, 0, 0.86, -1.05), white); // shark fin
 
   // Floor, diffuser and wings.
@@ -84,22 +88,20 @@ export function createFormulaCar(scene) {
     [[frontL, -1], [frontR, 1]].forEach(([part, s]) => {
       const half = wing(scene, 0.95, chord, y, z, a);
       half.position.x = s * 0.475;
-      add(half, i === 2 ? paint : carbon, part);
+      add(half, i === 2 ? front : carbon, part);
     }));
   [[0.34, 0.9, -1.92, 0.15], [0.22, 1.03, -2.07, 0.45]].forEach(([chord, y, z, a], i) =>
-    add(wing(scene, 1.15, chord, y, z, a), i ? paint : carbon, i ? rearFlap : rearMain));
+    add(wing(scene, 1.15, chord, y, z, a), i ? rear : carbon, i ? rearFlap : rearMain));
   add(wing(scene, 1.0, 0.2, 0.46, -2.05, 0.2), carbon); // beam wing
   for (const s of [-1, 1]) {
-    add(loft(scene, [[2.62, 0.012, 0.05, 0.16, s * 0.96], [2.35, 0.012, 0.13, 0.24, s * 0.97], [2.1, 0.012, 0.15, 0.26, s * 0.96]], 5), paint, s < 0 ? frontL : frontR);
-    add(loft(scene, [[-1.72, 0.012, 0.18, 0.93, s * 0.59], [-2.0, 0.012, 0.3, 0.81, s * 0.59], [-2.24, 0.012, 0.18, 0.95, s * 0.59]], 5), paint, rearMain);
+    add(loft(scene, [[2.62, 0.012, 0.05, 0.16, s * 0.96], [2.35, 0.012, 0.13, 0.24, s * 0.97], [2.1, 0.012, 0.15, 0.26, s * 0.96]], 5), front, s < 0 ? frontL : frontR);
+    add(loft(scene, [[-1.72, 0.012, 0.18, 0.93, s * 0.59], [-2.0, 0.012, 0.3, 0.81, s * 0.59], [-2.24, 0.012, 0.18, 0.95, s * 0.59]], 5), rear, rearMain);
   }
   add(tube(scene, [[0, 0.35, -1.95], [0, 0.9, -1.95]], 0.03), carbon); // wing pylon
 
   // Rain light, exhaust, camera pod, mirror glass and aerodynamic vanes.
   const lamp = mat('rainLight', [0.2, 0, 0], 0, 0.3);
   lamp.emissiveColor = new B.Color3(0.35, 0, 0);
-  const headlight = mat('headlight', [0.6, 0.65, 0.7], 0, 0.1);
-  for (const s of [-1, 1]) add(ball(0.07, s * 0.14, 0.36, 2.05, 0.6), headlight);
   const leds = new B.DynamicTexture('leds', 64, scene, true);
   const dots = leds.getContext();
   dots.fillStyle = '#202020';
@@ -108,7 +110,7 @@ export function createFormulaCar(scene) {
   for (let i = 0; i < 16; i++) dots.fillRect((i % 4) * 16 + 3, Math.floor(i / 4) * 16 + 3, 10, 10);
   leds.update();
   lamp.emissiveTexture = leds; // emissive map: LED grid
-  add(box(0.14, 0.09, 0.05, 0, 0.34, -2.17), lamp);
+  add(box(0.11, 0.08, 0.05, 0, 0.34, -2.17), lamp, body);
   add(tube(scene, [[0, 0.5, -1.8], [0, 0.52, -2.08]], 0.065), metal, body, true);
   add(tube(scene, [[0, 0.5, -2.07], [0, 0.521, -2.09]], 0.048), rubber, body, true);
   add(box(0.04, 0.12, 0.06, 0, 1.02, -0.55), carbon, body, true);
@@ -212,6 +214,8 @@ export function createFormulaCar(scene) {
     if (g.fine) merged.metadata = { fine: true };
   }
 
+  addRainLight(scene, root, { material: lamp });
+
   // Camera attachment points (CameraManager reads their positions).
   node('cam_eye', root, 0, 0.87, -0.12);
   node('cam_halo', root, 0, 1.14, -0.4);
@@ -249,7 +253,6 @@ export function createFormulaCar(scene) {
     steering.rotation.z = -state.steer * 1.8;
     heat = Math.max(0, Math.min(1, heat + (input.brake && state.forward > 25 ? 1.2 : -0.7) * dt));
     disc.emissiveColor.set(heat * 1.8, heat * 0.4, 0);
-    lamp.emissiveColor.r = input.brake ? 2.2 : 0.35; // brake light
   }
   return { root, wheels, animate };
 }

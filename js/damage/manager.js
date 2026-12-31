@@ -1,4 +1,4 @@
-import { createDamageModel } from './model.js';
+import { createDamageModel, config } from './model.js';
 
 const MAX_DEBRIS = 12;
 
@@ -64,6 +64,14 @@ export function createDamageManager(car, controller) {
     set('rearWing', parts.rearWing < 1);
     debris.forEach((d) => d.piece.setEnabled(live));
   }
+
+  // Turning damage off repairs the car at once; collisions themselves are unchanged.
+  const toggle = document.getElementById('damageOn');
+  config.vehicleDamageEnabled = toggle.checked;
+  toggle.addEventListener('change', () => {
+    config.vehicleDamageEnabled = toggle.checked;
+    if (!toggle.checked) reset();
+  });
 
   return {
     preview,

@@ -5,7 +5,7 @@ import { createDriver, think, plan, strategy, LEVELS } from '../ai/driver.js';
 import { createControl } from './control.js';
 import { createState, step } from '../vehicle/physics.js';
 const STEP = 1 / 120;
-const NAMES = ['Vega', 'Okafor', 'Lindqvist', 'Marino', 'Tanaka', 'Duarte', 'Novak'];
+const NAMES = ['Vega', 'Okafor', 'Lindqvist', 'Marino', 'Tanaka', 'Duarte', 'Novak', 'Keller', 'Santos', 'Ibarra', 'Haddad'];
 
 export function createRaceCore({ surface, length, spec, count, level, laps, player, random = Math.random, params = HYBRID, zones = [], quali = 0, order = null }) {
   const control = createControl(length);
@@ -84,9 +84,10 @@ export function createRaceCore({ surface, length, spec, count, level, laps, play
     pending = Math.min(pending + dt, 0.1);
     while (pending >= STEP) {
       pending -= STEP;
-      race.time += STEP;
+      if (control.flag !== 'red') race.time += STEP;
       for (const c of rivals) {
         c.state.grip = grip * c.talent;
+        c.state.cap = control.cap(c);
         const input = think(c.ai, c, quali ? [] : cars.filter((o) => o !== c), route, c.plan, spec, STEP, control.orders(c, cars));
         if (c.finished) { input.throttle = c.state.forward < 25; input.brake = c.state.forward > 30; }
         const others = cars.filter((o) => o !== c), lap = race.lapOf(c);

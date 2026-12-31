@@ -1,3 +1,5 @@
+import { attachHD } from './vegetationHD.js';
+import { GroundNoise } from './ground.js';
 import { surface } from '../materials/library.js';
 import { grandstand } from './props.js';
 const B = window.BABYLON;
@@ -25,6 +27,7 @@ export function createRoad(scene, { width = 14, length = 1600 } = {}) {
   strip(scene, 'road', width, 0, 0, length, 0, asphalt);
 
   const verge = surface(pbr(scene, 'verge', '#2c3324', 1), 'grass', 400);
+  new GroundNoise(verge);
   strip(scene, 'ground', 2000, 0, 0, 2000, -0.02, verge);
 
   const paint = pbr(scene, 'linePaint', '#d8d5cc', 0.5);
@@ -89,5 +92,15 @@ export function createRoad(scene, { width = 14, length = 1600 } = {}) {
   repeat(bark, spots.map(([x, , z]) => [x, 1.3, z]));
   const rock = B.MeshBuilder.CreateIcoSphere('rock', { radius: 0.5, subdivisions: 1 }, scene);
   rock.material = pbr(scene, 'stone', '#77746b', 0.95);
+  // High-detail set for straight roads, seeded so it is the same every session.
+  let seed = 11;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const scatterAt = (n, near, far) => Array.from({ length: n }, () => {
+    const x = (r() < 0.5 ? -1 : 1) * (wall + near + r() * far), z = -end + r() * end * 2;
+    return { x, y: 0, z, ry: r() * 6, s: [1, 1, 1], color: 0.8 + r() * 0.4 };
+  }).filter((p) => !(p.x < 0 && p.x > -wall - 24 && p.z > -10 && p.z < 115));
+  const count = Math.min(600, Math.round(end / 2));
+  attachHD(scene, { margin: wall - half, terrain: () => 0, nearest: (x) => ({ distance: Math.abs(x), p: { half } }) },
+    { forest: [scatterAt(count, 8, 60)], bushes: scatterAt(count, 2, 12), grass: scatterAt(count * 5, 1, 30), blocked: () => false }, rock, [crowns, bark]);
   repeat(rock, range(-end, end, 11).map((z) => [(Math.random() < 0.5 ? -1 : 1) * (wall + 2 + Math.random() * 4), 0.2, z]));
 }

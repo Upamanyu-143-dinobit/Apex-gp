@@ -1,0 +1,46 @@
+{
+ "id": "ferrari",
+ "name": "Ferrari",
+ "builder": "team",
+ "model": null,
+ "fallbackModel": "apex-f1/apex-f1.glb",
+ "color": "#c8102e",
+ "logo": "branding/logo.png",
+ "logoBg": "#ffffff",
+ "defaultLivery": "default",
+ "liveries": [
+  {
+   "id": "default",
+   "name": "Race",
+   "texture": "livery/default.png",
+   "og": {
+    "body": "livery/og-default-body.png",
+    "side": "livery/og-default-side.png",
+    "wing": "#ffffff"
+   }
+  },
+  {
+   "id": "special",
+   "name": "Special edition",
+   "texture": "livery/special.png",
+   "og": {
+    "body": "livery/og-special-body.png",
+    "side": "livery/og-special-side.png",
+    "wing": "#c8102e"
+   }
+  }
+ ],
+ "physics": {
+  "mass": 800,
+  "power": 500,
+  "maxSpeed": 320,
+  "acceleration": 1,
+  "braking": 1,
+  "steering": 1,
+  "grip": 1,
+  "drag": 1,
+  "wheelbase": 3.0,
+  "trackWidth": 1.9,
+  "suspension": 1
+ }
+}

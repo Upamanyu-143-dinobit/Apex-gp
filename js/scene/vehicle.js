@@ -1,3 +1,4 @@
+import { addRainLight } from './rainLight.js';
 // Temporary car made of simple shapes. Milestone 3 replaces this file with a GLB model.
 const B = window.BABYLON;
 
@@ -53,6 +54,11 @@ export function createVehicle(scene) {
   box(1.9, 0.07, 0.45, carbon, 0, 0.2, 2.4);        // front wing
   box(1.3, 0.08, 0.4, paint, 0, 1.0, -1.85);        // rear wing
   for (const x of [-0.65, 0.65]) box(0.05, 0.6, 0.55, carbon, x, 0.75, -1.85);
+
+  const red = new B.PBRMaterial('rainLight', scene);
+  red.metallic = 0;
+  red.roughness = 0.3;
+  addRainLight(scene, root, box(0.11, 0.08, 0.05, red, 0, 0.4, -2.08));
 
   const wheels = [];
   for (const x of [-0.95, 0.95]) {

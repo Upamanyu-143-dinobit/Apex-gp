@@ -1,5 +1,6 @@
 // The player's hybrid unit, HUD and buttons.
 import { HYBRID } from './config.js';
+import { onPress } from '../input/input.js';
 import { createUnit, updateHybrid, zonesFor } from './system.js';
 
 export function createHybridManager(controller) {
@@ -23,9 +24,9 @@ export function createHybridManager(controller) {
     }
     api.reset();
   };
-  $('ersBtn').addEventListener('click', api.toggle);
-  $('modeBtn').addEventListener('click', api.cycle);
-  $('drsBtn').addEventListener('click', api.drs);
+  onPress($('ersBtn'), api.toggle);
+  onPress($('modeBtn'), api.cycle);
+  onPress($('drsBtn'), api.drs);
 
   api.update = (dt, input, race, wet) => {
     api.wet = wet;
@@ -40,17 +41,21 @@ export function createHybridManager(controller) {
     if (race?.you.finished) { state.boost = 0; state.dragScale = state.downforce = 1; return; }
     updateHybrid(u, car, input, {
       length: api.length, zones: api.zones, others: race ? race.rivals : [], racing: !!race,
-      sim: $('drsRules').value === 'simulation', wet, curve, safe: !(track?.offRoad(state)),
+      sim: $('drsRules').value === 'simulation', wet, curve, safe: !(track?.offRoad(state)) && (!race || race.control.flag === 'green'),
     }, api.params, dt);
 
     if ((hud -= dt) > 0) return;
     hud = 0.15;
     $('battery').value = u.charge;
-    $('ersText').textContent = `${Math.round(u.charge * 100)}% · ${Math.round(u.charge * api.params.capacity)} kJ · ${u.on ? (u.charge ? u.flow : 'empty') : 'ERS off'}`;
-    $('drsText').textContent = `DRS ${api.zones.length ? u.status : 'no zones'}${u.zone >= 0 ? ` · zone ${u.zone + 1}` : u.eligible ? ' · detected' : ''}${u.tow > 0.05 ? ` · tow ${Math.round(u.tow * 100)}%` : ''}`;
+    $('ersText').textContent = !u.on ? 'ERS OFF' : !u.charge ? 'EMPTY' : { deploying: 'DEPLOYING', recovering: 'HARVESTING' }[u.flow] || '';
+    $('drsText').textContent = `${api.zones.length ? `DRS ${u.status}` : ''}${u.zone >= 0 ? ` · zone ${u.zone + 1}` : u.eligible ? ' · detected' : ''}${u.tow > 0.05 ? ` · tow ${Math.round(u.tow * 100)}%` : ''}`;
     $('modeBtn').textContent = u.mode;
     $('ersBtn').classList.toggle('selected', u.on);
     $('drsBtn').classList.toggle('selected', u.status === 'open');
+    $('ersBtn').dataset.state = u.on ? u.flow : 'off';
+    $('ersBtn').setAttribute('aria-pressed', u.on);
+    $('drsBtn').dataset.state = u.status;
+    $('drsBtn').setAttribute('aria-pressed', u.status === 'open');
     $('drsBtn').disabled = !['available', 'open'].includes(u.status);
   };
   return api;

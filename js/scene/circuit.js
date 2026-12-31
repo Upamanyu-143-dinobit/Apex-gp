@@ -1,3 +1,4 @@
+import { GroundNoise } from './ground.js';
 import { surface } from '../materials/library.js';
 import { createRoute } from '../track/route.js';
 import { createScenery } from './scenery.js';
@@ -45,8 +46,9 @@ export function buildCircuit(scene, def) {
   surface(asphalt, 'asphalt');
   asphalt.name = 'road';
   for (const t of [asphalt.albedoTexture, asphalt.bumpTexture]) t.uScale = t.vScale = 1;
-  const white = material(scene, '#e4e2da', 0.6), red = material(scene, '#b3231b', 0.6);
-  const gravel = material(scene, '#a8936c', 1), rail = material(scene, '#aeb4b8', 0.35, 1);
+  const white = material(scene, '#cfcdc4', 0.72), red = material(scene, '#9c2c23', 0.72);
+  white.metadata = red.metadata = { decal: true }; // lines and kerbs win the depth test
+  const gravel = material(scene, '#a8936c', 1), rail = material(scene, '#9ea3a6', 0.55, 1);
   const concrete = material(scene, '#b4b0a8', 0.9);
 
   const mesh = material(scene, '#8c949a', 0.5, 0.8);
@@ -74,6 +76,10 @@ export function buildCircuit(scene, def) {
   surface(concrete, 'concrete', 1);
   surface(rail, 'metal', 1);
   ribbon(edge(-1, 0, 0.02), edge(1, 0, 0.02), asphalt);
+  const rubber = material(scene, '#0c0c0d', 0.8);
+  rubber.alpha = 0.22;
+  const line = (d) => (r) => [Math.max(-0.55, Math.min(0.55, (r.curve || 0) * 40)) * r.half + d, 0.033];
+  for (const d of [-0.8, 0.8]) ribbon(line(d - 0.3), line(d + 0.3), rubber); // tyre rubber on the racing line
   const m = route.margin;
   for (const side of [-1, 1]) {
     const at = (extra, y) => edge(side, extra, y);
@@ -95,7 +101,9 @@ export function buildCircuit(scene, def) {
     ribbon(at(m, 0), at(m, 1.1), concrete, pitArea, false);
     ribbon(at(m + 0.3, 2.4), at(m + 0.3, 2.5), rail, undefined, false);
     { // grass shoulder and embankment close the gap to the terrain
-      const turf = surface(material(scene, '#47682c', 1), 'grass', 0.5);
+      const city = route.theme === 'city';
+      const turf = surface(material(scene, city ? '#8b857a' : '#47682c', 1), city ? 'concrete' : 'grass', city ? 1 : 0.5);
+      if (!city) new GroundNoise(turf);
       ribbon(at(0, -0.02), at(m + 2, -0.02), turf);
       ribbon(at(m + 2, -0.02), (r) => [side * (r.half + m + 14), -2.2], turf);
     }

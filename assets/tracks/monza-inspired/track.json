@@ -1,4 +1,4 @@
-{ "id": "monza-inspired", "name": "Parco Veloce (Monza-inspired)", "model": null, "preview": null,
+{ "id": "monza-inspired", "country": "Italy", "name": "Parco Veloce (Monza-inspired)", "model": null, "preview": null,
   "generator": "circuit", "width": 14,
   "centerline": [[0,-150],[0,100],[0,350],[0,470],[-14,510],[-4,550],[8,590],[20,700],[70,790],[160,830],[250,820],[275,790],[310,775],[370,740],[400,680],[395,610],[420,540],[430,400],[430,200],[410,130],[440,60],[415,-10],[420,-100],[420,-220],[390,-320],[300,-385],[170,-395],[70,-360],[15,-280],[0,-200]],
   "environment": { "sky": "day", "sunIntensity": 3.2, "fogDensity": 0.0017 },

@@ -1,7 +1,8 @@
 // Screens, selection cards, saved settings and pause. Game systems are reached through the existing controls.
 import { loadJson } from '../assets/loader.js';
+import { createWizard } from './wizard.js';
 
-const SAVED = ['car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
+const SAVED = ['ogModel', 'vegQ', 'crowdQ', 'car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'damageOn', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
 const KEY = 'apex-settings';
 
 function thumbnail(def) {
@@ -19,13 +20,18 @@ function thumbnail(def) {
 
 const vehicle = (def) => {
   const p = def.physics || {};
-  return `<b>${def.name}</b><small>${def.builder === 'formula' ? 'Formula class' : 'Test class'}</small><small>${p.mass} kg · power ${p.power} · grip ${p.grip}</small>`;
+  return `<b>${def.name}</b><small>${['formula', 'team'].includes(def.builder) ? 'Formula class' : 'Test class'}</small><small>${p.mass} kg · power ${p.power} · grip ${p.grip}</small>`;
 };
 
 export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
   const $ = (id) => document.getElementById(id);
   const menu = $('menu'), body = document.body;
-  let view = 'chase';
+  let view = 'chase', paused = false;
+  const pause = document.createElement('section');
+  pause.className = 'pause card';
+  pause.innerHTML = '<h2>Paused</h2><button class="primary" data-act="resume">Resume race</button><button data-act="restart">Restart race</button><button data-go="settings">Settings and controls</button><button data-act="quit">Return to main menu</button>';
+  menu.append(pause);
+  const wizard = createWizard(scene, (s, t) => go(s, t));
   const api = { active: true };
   const emit = (id) => ['input', 'change'].forEach((type) => $(id).dispatchEvent(new Event(type)));
   const value = (el) => (el.type === 'checkbox' ? el.checked : el.value);
@@ -52,10 +58,12 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
     $('trackName').textContent = $('trackCards').querySelector('.selected b')?.textContent || '';
   }
   function go(screen, tab) {
+    if (screen === 'home' && paused) screen = 'pause';
     menu.dataset.screen = screen;
     if (tab) menu.dataset.tab = tab;
     menu.querySelectorAll('nav button').forEach((b) => b.classList.toggle('selected', b.dataset.tab === menu.dataset.tab));
     mark();
+    wizard.refresh();
     save();
   }
   function open() {
@@ -66,11 +74,12 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
       dispatchEvent(new Event('blur')); // release held controls
       preview(); // live view of the car behind the menu
     }
-    $('drive').textContent = 'Resume';
-    go('home');
+    paused = true;
+    go('pause');
   }
   function close() {
     api.active = false;
+    paused = false;
     body.classList.remove('menu');
     document.activeElement?.blur();
     cameras.set(view);
@@ -80,13 +89,17 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.act === 'resume') return close();
+    if (b.dataset.act === 'restart') { emit('track'); return close(); }
+    if (b.dataset.act === 'quit') { paused = false; emit('track'); return go('home'); }
     if (b.dataset.go) go(b.dataset.go, b.dataset.tab);
     else if (b.dataset.tab) go('setup', b.dataset.tab);
-    else if (b.id === 'editorOpen') { go('editor'); editor.show(); }
+    else if (b.id === 'editorOpen') { paused = false; go('editor'); editor.show(); }
     else if (b.dataset.id) { $(b.dataset.kind).value = b.dataset.id; emit(b.dataset.kind); mark(); save(); }
   });
-  $('drive').addEventListener('click', close);
-  $('start').addEventListener('click', close);
+  $('drive').textContent = 'Play';
+  $('drive').addEventListener('click', () => go('setup', 'mode'));
+  wizard.start.addEventListener('click', close);
   $('qualiBtn').addEventListener('click', close);
   $('pause').addEventListener('click', open);
   $('hide').addEventListener('click', () => body.classList.add('nohud'));
@@ -94,16 +107,20 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
   $('view').addEventListener('change', () => { if (api.active) view = $('view').value; });
   $('preset').addEventListener('change', () => { $('sensitivity').value = $('preset').value; });
   ['shadows', 'fx', 'touch', 'showDash', 'showDamage', 'showInfo'].forEach((id) => $(id).addEventListener('change', apply));
-  addEventListener('keydown', (e) => { if (e.code === 'Escape') (api.active ? close : open)(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') if (!api.active) open(); else if (paused) close(); else go('home'); });
   addEventListener('pagehide', save);
   $('touch').checked = matchMedia('(pointer: coarse)').matches;
-  menu.dataset.tab = 'cars';
+  menu.dataset.tab = 'mode';
 
   function addCard(kind, id, def) {
     const card = document.createElement('button');
     Object.assign(card.dataset, { id, kind });
     card.innerHTML = kind === 'car' ? vehicle(def) + '<small class="status"></small>' : thumbnail({ ...def, name: '' });
-    if (kind === 'track') card.querySelector('b').textContent = def.name; // user text stays text
+    if (kind === 'track') {
+      card.querySelector('b').textContent = def.name; // user text stays text
+      if (def.tags) card.append(Object.assign(document.createElement('small'), { textContent: `${def.country} · ${def.lengthKm} km · ${def.tags.join(', ')}` }));
+    }
+    card.hidden = def.builder === 'team'; // teams are picked by logo above
     const old = $(`${kind}Cards`).querySelector(`[data-id="${id}"]`);
     if (old) old.replaceWith(card); else $(`${kind}Cards`).append(card);
   }
@@ -122,7 +139,7 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
     if ($('track').value === id) emit('track');
   };
   api.home = () => { emit('track'); go('home'); }; // restore the chosen track
-  api.showEditor = () => { open(); go('editor'); editor.show(); };
+  api.showEditor = () => { open(); paused = false; go('editor'); editor.show(); };
   api.close = close;
   let editor;
   api.useEditor = (e) => { editor = e; };

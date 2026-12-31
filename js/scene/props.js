@@ -16,6 +16,7 @@ export function scatter(mesh, mat, spots, detail = false) {
   mesh.thinInstanceSetBuffer('matrix', matrices, 16);
   mesh.thinInstanceSetBuffer('color', colors, 4);
   mesh.alwaysSelectAsActiveMesh = true;
+  if (!spots.length) mesh.setEnabled(false); // an empty set would draw the source at the origin
   if (detail) mesh.metadata = { instances: spots.length }; // graphics presets thin these out
   return mesh;
 }

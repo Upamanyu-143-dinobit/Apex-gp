@@ -1,7 +1,7 @@
 // Planar reflections: the scene is rendered again from a camera mirrored in the road plane.
 import { vertex, fragment } from './reflectionShader.js';
 const B = window.BABYLON;
-const SETTINGS = { low: null, medium: { ratio: 0.35, refresh: 2 }, high: { ratio: 0.6, refresh: 1 } };
+const SETTINGS = { low: null, performance: null, medium: { ratio: 0.25, refresh: 1, range: 160 }, high: { ratio: 0.35, refresh: 1, range: 240 }, ultra: { ratio: 0.6, refresh: 1, range: 1e9 } };
 // Never mirrored: the road layers themselves, the ground under the plane, and tiny clutter.
 const SKIP = /^(road|reflection|park|ground|verge|puddle|contactPatch|shade|soil|clump|tuft|groove)/;
 
@@ -62,14 +62,15 @@ export function createReflections(scene, camera, car, weather) {
 
     if ((wait -= dt) <= 0) {
       wait = 0.5;
-      mirror.renderList = scene.meshes.filter((m) => m.isEnabled() && !SKIP.test(m.name) && m.material?.name !== 'road' && m !== layer);
+      mirror.renderList = scene.meshes.filter((m) => m.isEnabled() && !SKIP.test(m.name) && m.material?.name !== 'road' && m !== layer
+        && B.Vector3.Distance(m.getBoundingInfo().boundingSphere.centerWorld, root.position) - m.getBoundingInfo().boundingSphere.radiusWorld < SETTINGS[preset].range);
     }
     time += dt;
     material.setVector3('eye', camera.globalPosition);
     material.setVector3('centre', root.position);
     material.setFloat('wet', wet);
     material.setFloat('rain', rain);
-    material.setFloat('time', time % 100);
+    material.setFloat('time', time);
     material.setFloat('fade', flat ? 220 : 70);
     material.setFloat('texel', 1 / mirror.getSize().height);
   };
