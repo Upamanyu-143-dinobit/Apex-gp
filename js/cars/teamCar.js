@@ -90,7 +90,7 @@ function buildOg(scene, def, liveryId) {
       mesh.metadata.source = mesh.material;
       continue;
     }
-    const key = `og_${name}`;
+    const key = name.startsWith('og_') ? name : `og_${name}`; // materials can be reused between builds
     if (!mats.has(key)) { source.name = key; mats.set(key, source); }
     mesh.material = mats.get(key);
   }
@@ -151,4 +151,8 @@ export function badge(id) {
     if (img.hidden) continue;
     img.src = `${ROOT}${id}/${def.logo}`; img.alt = def.name; img.style.background = def.logoBg;
   }
+}
+// Creates every livery's material and starts its texture loading, so a first visit does not wait.
+export function warm(scene, root) {
+  for (const def of teams()) for (const l of def.liveries) repaint(root, scene, def.id, l.id);
 }

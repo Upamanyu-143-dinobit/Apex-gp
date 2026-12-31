@@ -30,6 +30,8 @@ import { createController } from './vehicle/controller.js';
 import { createInput } from './input/input.js';
 import { createCameraManager } from './camera/cameraManager.js';
 import { createHud } from './ui/hud.js';
+import { createTrackSelect, saveBest } from './ui/trackSelect.js';
+import { createShowroom } from './ui/showroom.js';
 
 import { createLiveryUi } from './cars/livery.js';
 
@@ -54,6 +56,7 @@ function start() {
   const { sun, setSky } = createEnvironment(scene);
   let laps = null, progress = null;
   let resetLaps = () => {};
+  let trackSelect = null, stageTrack = null;
   const car = { root: new B.TransformNode('carRig', scene), wheels: [] };
   const casters = [];
   let weather = null; // created below; grading only reads it
@@ -132,7 +135,10 @@ function start() {
     car.animate?.(controller.state, input, dt);
     cameras.update(dt);
     hud(controller.state, input);
-    if (laps) laps.update(progress(controller.state.x, controller.state.z), dt);
+    if (laps) {
+      laps.update(progress(controller.state.x, controller.state.z), dt);
+      if (laps.best) saveBest(stageTrack[0], document.getElementById('track').value, laps.best);
+    }
     document.getElementById('lap').textContent = laps ? laps.text : '';
     // Keep the sun, and so the shadow, with the car.
     SUN_DIRECTION.scaleToRef(30, sun.position).addInPlace(car.root.position);
@@ -160,9 +166,11 @@ function start() {
     resetLaps = () => { laps = progress ? createLapTimer(def.race.checkpoints) : null; };
     resetLaps();
     surface.length = def.length;
+    stageTrack = [def, surface];
+    trackSelect?.setStage(def, surface);
     setSky(def.environment?.sky === 'day' ? 'day' : 'dusk');
     sun.intensity = def.environment?.sunIntensity ?? 3;
-    document.getElementById('sun').value = sun.intensity;
+    document.getElementById('sun').value = document.getElementById('sun').dataset.default = sun.intensity;
     scene.fogDensity = def.environment?.fogDensity ?? 0.0035;
     scene.fogColor = def.environment?.sky === 'day' ? new B.Color3(0.6, 0.7, 0.8) : new B.Color3(0.6, 0.37, 0.28);
     weather.rebase(surface);
@@ -205,7 +213,9 @@ function start() {
     return loading.run(name && name !== id ? `${message}: ${name}` : message, async () => { await buildTrack(id, given); built = [id, given]; },
       { retry: () => trackManager.load(id, given).catch(() => {}), restore: last && (() => trackManager.load(...last).catch(() => {})) });
   };
-  carManager.load = (id) => loading.run('Preparing your car', () => buildCar(id), { retry: () => carManager.load(id).catch(() => {}) });
+  const covered = (id) => loading.run('Preparing your car', () => buildCar(id), { retry: () => carManager.load(id).catch(() => {}) });
+  // In the showroom the view fades over to the new car; a failure falls back to the overlay.
+  carManager.load = (id) => (showroom.active ? showroom.swap(() => buildCar(id)).catch(() => covered(id)) : covered(id));
   // Settings that rebuild graphics: paint the overlay, then let the normal listeners run.
   let replaying = false;
   document.addEventListener('change', (e) => {
@@ -221,6 +231,10 @@ function start() {
   engine.onContextLostObservable.add(() => loading.run('Restoring graphics', () => new Promise((r) => { restored = r; })).catch(() => {}));
   engine.onContextRestoredObservable.add(() => restored?.());
 
+  const showroom = createShowroom(scene, camera, sun);
+  trackSelect = createTrackSelect({ scene, camera, menu: document.getElementById('menu') });
+  if (stageTrack) trackSelect.setStage(...stageTrack);
+  menu.stage = trackSelect;
   menu.useEditor(createEditor({ menu, trackManager, camera, scene }));
 
   async function boot(progress) {
@@ -237,6 +251,8 @@ function start() {
       await progress(++step, 4);
     }
     await menu.ready();
+    await carManager.prepare(() => document.getElementById('car').value).catch((e) => console.warn('Car warm-up skipped', e));
+    await showroom.prepare();
     await progress(4, 4);
   }
   loading.run('Starting Project Apex', boot, { retry: () => location.reload(), timeout: 120000 })

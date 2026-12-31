@@ -1,0 +1,53 @@
+/* Settings screen */
+#menu .settings.card { width: min(760px, 100%); height: min(680px, 100%); gap: 0; padding: 0; overflow: hidden; background: #111318f5; border: 1px solid #262a33; border-top: 3px solid var(--accent); }
+.settings header { padding: 16px 24px 0; border-bottom: 1px solid #262a33; }
+.settings h2 { margin: 0 0 8px; font-size: 1.6rem; font-style: italic; text-transform: uppercase; }
+.settings .tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+.settings [role=tab] { flex: 1 0 auto; background: none; border: 0; border-radius: 0; padding: 0 12px; color: var(--muted); font-weight: 600; position: relative; }
+.settings [role=tab]:hover { color: var(--text); }
+.settings [role=tab][aria-selected=true] { color: #fff; }
+.settings [role=tab][aria-selected=true]::after { content: ""; position: absolute; inset: auto 8px 0; height: 3px; background: var(--accent); transform: skewX(-30deg); }
+.settings [role=tab]:focus-visible { outline-offset: -3px; }
+.settings .panels { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 24px 16px; overscroll-behavior: contain; }
+.settings h3 { margin: 20px 0 4px; font-size: .95rem; font-style: italic; color: #fff; padding-left: 10px; border-left: 3px solid var(--accent); }
+.settings .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px); align-items: center; gap: 16px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid #ffffff0f; }
+.settings .row > :last-child { justify-self: end; }
+.settings .row small { display: block; color: var(--muted); font-size: .8rem; }
+.settings .row:has(:disabled) { color: var(--muted); }
+.settings output { font-size: .8rem; color: #ffc04d; }
+.settings select { width: 100%; max-width: 200px; }
+.settings input[type=file] { max-width: 100%; font: inherit; font-size: .8rem; color: var(--muted); }
+.settings .slide { display: flex; align-items: center; gap: 12px; width: 100%; }
+.settings .slide output { min-width: 5ch; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.settings input[type=range] { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 32px; margin: 0; background: transparent; cursor: pointer; }
+.settings input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--fill, 50%), #343945 0); }
+.settings input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -9px; border-radius: 3px; border: 0; background: #fff; }
+.settings input[type=range]::-moz-range-track { height: 4px; background: #343945; }
+.settings input[type=range]::-moz-range-progress { height: 4px; background: var(--accent); }
+.settings input[type=range]::-moz-range-thumb { width: 12px; height: 22px; border-radius: 3px; border: 0; background: #fff; }
+.settings input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 48px; height: 26px; margin: 0; border-radius: 13px; background: #343945; position: relative; cursor: pointer; transition: background .15s; }
+.settings input[type=checkbox]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: translate .15s; }
+.settings input[type=checkbox]:checked { background: var(--accent); }
+.settings input[type=checkbox]:checked::before { translate: 22px 0; }
+.settings input:disabled, .settings select:disabled { opacity: .4; cursor: default; }
+.settings summary { min-height: 48px; margin-top: 12px; display: list-item; align-content: center; font-weight: 700; cursor: pointer; }
+.settings dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 24px; margin: 0; }
+.settings dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #ffffff0f; }
+.settings dt { color: var(--muted); } .settings dd { margin: 0; text-align: right; font-weight: 600; }
+#menu .settings footer { position: static; margin: 0; padding: 12px 24px; background: #111318; border-top: 1px solid #262a33; }
+.settings footer button { min-width: 120px; }
+@media (max-width: 600px), (max-height: 500px) {
+  #menu[data-screen=settings] { padding: 8px; }
+  #menu .settings.card { height: 100%; }
+  .settings header { padding: 8px 12px 0; }
+  .settings h2 { font-size: 1.2rem; margin: 0; }
+  .settings [role=tab] { padding: 0 6px; font-size: .85rem; }
+  .settings .panels { padding: 0 12px 12px; }
+  #menu .settings footer { padding: 8px 12px; }
+}
+@media (max-width: 600px) {
+  .settings .row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .settings .row:has(.slide, input[type=file]) { grid-template-columns: minmax(0, 1fr); }
+  .settings select { width: 140px; }
+}
+@media (max-height: 500px) { .settings h2 { display: none; } }

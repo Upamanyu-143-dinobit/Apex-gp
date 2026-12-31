@@ -6,6 +6,9 @@
 <title>Project Apex</title>
 <meta name="claude:search" content="Project Apex is a 3D Formula racing prototype built with Babylon.js. Drive a placeholder race car along a dusk test road with keyboard or touch buttons, with chase, cockpit, halo, nose, rear and TV cameras, speed and gear display, and graphics settings.">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/showroom.css">
+<link rel="stylesheet" href="css/tracks.css">
 </head>
 <body class="menu">
 <div id="loading" role="status" aria-live="polite"><div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h2>Starting Project Apex</h2><progress hidden></progress><small hidden></small><p>Brake in a straight line, then turn in.</p><nav></nav></div>
@@ -51,45 +54,61 @@
   <div class="tab conditions"><label>Weather <select id="weather"></select></label><label>Tyres <select id="tyre"></select></label><output id="wxInfo"></output>
    <label>AI opponents <input id="aiOn" type="checkbox"></label>
    <label>Number of rivals <select id="aiCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></label>
-   <label>AI difficulty <select id="aiLevel"><option value="rookie">Rookie</option><option value="amateur" selected>Amateur</option><option value="professional">Professional</option><option value="expert">Expert</option></select></label>
    <label>Race laps <select id="aiLaps"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option></select></label>
-   <label>DRS rules <select id="drsRules"><option value="simulation">Simulation (1 s gap, from lap 2)</option><option value="arcade">Arcade (any time in a zone)</option></select></label>
    <label>Qualifying length <select id="qualiTime"><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="480">8 minutes</option></select></label>
-   <label>Automatic incident replay <input id="autoReplay" type="checkbox" checked></label>
-   <label>Vehicle damage <input id="damageOn" type="checkbox" checked></label>
-   <label>Driving preset <select id="preset"><option value="1">Standard</option><option value="0.75">Comfort (gentler steering)</option></select></label><label>Camera <select id="view"></select></label></div>
+   <label>Camera <select id="view"></select></label><small>Difficulty, damage and DRS rules are in Settings, under Gameplay.</small></div>
   <footer><button data-go="home">Back</button><button class="primary" id="start">Start driving</button></footer>
  </section>
  <section class="settings card">
-  <h2>Settings</h2>
-  <label>Use OG Car Model <input id="ogModel" type="checkbox" checked></label><output id="ogNote"></output>
-  <label>Master volume <input id="volMaster" type="range" min="0" max="1" step="0.05" value="0.8"></label>
-  <label>Engine volume <input id="volEngine" type="range" min="0" max="1" step="0.05" value="0.7"></label>
-  <label>Effects volume <input id="volEffects" type="range" min="0" max="1" step="0.05" value="0.8"></label>
-  <label>Ambience volume <input id="volAmbience" type="range" min="0" max="1" step="0.05" value="0.6"></label>
-  <label>Graphics quality <select id="quality"><option value="performance">Performance</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Crowd <select id="crowdQ"><option value="off">Off</option><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Vegetation <select id="vegQ"><option value="classic">Classic Vegetation</option><option value="hd">High-Detail Low-Poly Vegetation</option></select></label><small>High-Detail may need more GPU power.</small><label>Auto resolution <input id="autoRes" type="checkbox" checked></label>
-  <label>Fog density <input id="fogAmount" type="range" min="0" max="3" step="0.05" value="1"></label>
-  <label>Bloom strength <input id="bloomAmount" type="range" min="0" max="2" step="0.05" value="1"></label>
-  <label>Bloom threshold <input id="bloomThreshold" type="range" min="0.4" max="1.5" step="0.05" value="0.85"></label>
-  <details id="grade"><summary>Color grading</summary>
-  <label>Look <select id="look"><option value="neutral">Neutral</option><option value="cinematic" selected>Cinematic</option><option value="golden">Golden hour</option><option value="cold">Cold steel</option></select></label>
-  <label>Temperature <input id="temperature" type="range" min="-1" max="1" step="0.01" value="0"></label>
-  <label>Tint <input id="tint" type="range" min="-1" max="1" step="0.01" value="0"></label>
-  <label>Contrast <input id="contrast" type="range" min="0.8" max="1.3" step="0.01" value="1"></label>
-  <label>Brightness <input id="brightness" type="range" min="-0.3" max="0.3" step="0.01" value="0"></label>
-  <label>Saturation <input id="saturation" type="range" min="0.5" max="1.4" step="0.01" value="1"></label>
-  <label>Vibrance <input id="vibrance" type="range" min="-0.3" max="0.6" step="0.01" value="0.1"></label>
-  <label>Lift <input id="lift" type="range" min="-0.05" max="0.05" step="0.01" value="0"></label>
-  <label>Gamma <input id="gamma" type="range" min="0.7" max="1.4" step="0.01" value="1"></label>
-  <label>Gain <input id="gain" type="range" min="0.8" max="1.2" step="0.01" value="1"></label>
-  <label>Shadow detail <input id="shadowLift" type="range" min="0" max="1" step="0.01" value="0.15"></label>
-  <label>LUT (.cube) <input id="lutFile" type="file" accept=".cube"></label><output id="lutNote"></output><button id="gradeReset">Reset grading</button></details>
-  <label>Wet road reflections <input id="reflections" type="checkbox" checked></label><label>Shadows <input id="shadows" type="checkbox" checked></label><label>Rain and spray effects <input id="fx" type="checkbox" checked></label><label>Depth of field <input id="dof" type="checkbox"></label>
-  <label>Exposure <input id="exposure" type="range" min="0.5" max="2" step="0.05" value="1.1"></label><label>Sunlight (resets per track) <input id="sun" type="range" min="0" max="6" step="0.1" value="3"></label>
-  <label>Chase camera distance <input id="distance" type="range" min="5" max="12" step="0.5" value="7"></label><label>Chase camera height <input id="height" type="range" min="1.5" max="5" step="0.1" value="2.4"></label>
-  <label>Steering sensitivity <input id="sensitivity" type="range" min="0.5" max="1" step="0.05" value="1"></label>
-  <label>HUD: telemetry <input id="showDash" type="checkbox" checked></label><label>HUD: damage <input id="showDamage" type="checkbox" checked></label><label>HUD: track and weather <input id="showInfo" type="checkbox" checked></label><label>On-screen driving controls <input id="touch" type="checkbox" checked></label>
-  <footer><button data-go="home" class="primary">Done</button></footer>
+  <header><h2>Settings</h2><div class="tabs" role="tablist" aria-label="Settings categories"><button type="button" role="tab" id="tab-general" aria-controls="set-general" aria-selected="true">General</button><button type="button" role="tab" id="tab-graphics" aria-controls="set-graphics" aria-selected="false">Graphics</button><button type="button" role="tab" id="tab-controls" aria-controls="set-controls" aria-selected="false">Controls</button><button type="button" role="tab" id="tab-audio" aria-controls="set-audio" aria-selected="false">Audio</button><button type="button" role="tab" id="tab-gameplay" aria-controls="set-gameplay" aria-selected="false">Gameplay</button></div></header>
+  <div class="panels">
+  <div class="panel" role="tabpanel" id="set-general" aria-labelledby="tab-general">
+<div class="group"><h3>Display</h3><div class="row" id="fsRow" hidden><span>Fullscreen</span><span id="fsSlot"></span></div>
+<label class="row"><span>Telemetry<small>Speed, gear, revs and pedals.</small></span><input id="showDash" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Damage panel</span><input id="showDamage" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Track and weather<small>Circuit name, lap times and standings.</small></span><input id="showInfo" type="checkbox" role="switch" checked></label></div>
+<div class="group"><h3>Chase camera</h3><label class="row"><span>Distance</span><span class="slide"><input id="distance" type="range" min="5" max="12" step="0.5" value="7"><output></output></span></label>
+<label class="row"><span>Height</span><span class="slide"><input id="height" type="range" min="1.5" max="5" step="0.1" value="2.4"><output></output></span></label></div>
+<div class="group"><h3>All settings</h3><div class="row"><span>Restore defaults<small>Resets every tab. Your car, track and race setup stay.</small></span><button type="button" id="resetAll">Reset all</button></div></div>
+  </div>
+  <div class="panel" role="tabpanel" id="set-graphics" aria-labelledby="tab-graphics" hidden>
+<div class="group"><h3>Quality</h3><label class="row"><span>Graphics preset<small>Overall rendering detail.</small></span><select id="quality"><option value="performance">Performance</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+<label class="row"><span>Auto resolution<small>Lowers resolution to hold the frame rate.</small></span><input id="autoRes" type="checkbox" role="switch" checked></label></div>
+<div class="group"><h3>Cars and scenery</h3><label class="row"><span>OG car model<small>Use the original Formula car.</small></span><input id="ogModel" type="checkbox" role="switch" checked></label><output id="ogNote"></output>
+<label class="row"><span>Crowd</span><select id="crowdQ"><option value="off">Off</option><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+<label class="row"><span>Vegetation<small>High detail needs more GPU power.</small></span><select id="vegQ"><option value="classic" selected>Classic</option><option value="hd">High detail</option></select></label></div>
+<div class="group"><h3>Lighting and effects</h3><label class="row"><span>Shadows</span><input id="shadows" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Wet road reflections<small>Medium preset or higher.</small></span><input id="reflections" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Rain and spray effects</span><input id="fx" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Depth of field<small>Medium preset or higher.</small></span><input id="dof" type="checkbox" role="switch"></label>
+<label class="row"><span>Exposure</span><span class="slide"><input id="exposure" type="range" min="0.5" max="2" step="0.05" value="1.1"><output></output></span></label>
+<label class="row"><span>Sunlight<small>Set by each track; not saved.</small></span><span class="slide"><input id="sun" type="range" min="0" max="6" step="0.1" value="3"><output></output></span></label>
+<label class="row"><span>Fog density</span><span class="slide"><input id="fogAmount" type="range" min="0" max="3" step="0.05" value="1"><output></output></span></label>
+<label class="row"><span>Bloom strength</span><span class="slide"><input id="bloomAmount" type="range" min="0" max="2" step="0.05" value="1"><output></output></span></label>
+<label class="row"><span>Bloom threshold<small>Higher means only brighter areas glow.</small></span><span class="slide"><input id="bloomThreshold" type="range" min="0.4" max="1.5" step="0.05" value="0.85"><output></output></span></label></div>
+<details id="grade"><summary>Color grading</summary><label class="row"><span>Look</span><select id="look"><option value="neutral">Neutral</option><option value="cinematic" selected>Cinematic</option><option value="golden">Golden hour</option><option value="cold">Cold steel</option></select></label><label class="row"><span>Temperature</span><span class="slide"><input id="temperature" type="range" min="-1" max="1" step="0.01" value="0"><output></output></span></label><label class="row"><span>Tint</span><span class="slide"><input id="tint" type="range" min="-1" max="1" step="0.01" value="0"><output></output></span></label><label class="row"><span>Contrast</span><span class="slide"><input id="contrast" type="range" min="0.8" max="1.3" step="0.01" value="1"><output></output></span></label><label class="row"><span>Brightness</span><span class="slide"><input id="brightness" type="range" min="-0.3" max="0.3" step="0.01" value="0"><output></output></span></label><label class="row"><span>Saturation</span><span class="slide"><input id="saturation" type="range" min="0.5" max="1.4" step="0.01" value="1"><output></output></span></label><label class="row"><span>Vibrance</span><span class="slide"><input id="vibrance" type="range" min="-0.3" max="0.6" step="0.01" value="0.1"><output></output></span></label><label class="row"><span>Lift</span><span class="slide"><input id="lift" type="range" min="-0.05" max="0.05" step="0.01" value="0"><output></output></span></label><label class="row"><span>Gamma</span><span class="slide"><input id="gamma" type="range" min="0.7" max="1.4" step="0.01" value="1"><output></output></span></label><label class="row"><span>Gain</span><span class="slide"><input id="gain" type="range" min="0.8" max="1.2" step="0.01" value="1"><output></output></span></label><label class="row"><span>Shadow detail</span><span class="slide"><input id="shadowLift" type="range" min="0" max="1" step="0.01" value="0.15"><output></output></span></label><label class="row"><span>LUT file<small>A 3D .cube file.</small></span><input id="lutFile" type="file" accept=".cube"></label><output id="lutNote"></output><div class="row"><span>Grading defaults</span><button type="button" id="gradeReset">Reset grading</button></div></details>
+  </div>
+  <div class="panel" role="tabpanel" id="set-controls" aria-labelledby="tab-controls" hidden>
+<div class="group"><h3>Steering</h3><label class="row"><span>Driving preset<small>Comfort gives gentler steering.</small></span><select id="preset"><option value="1" selected>Standard</option><option value="0.75">Comfort</option></select></label>
+<label class="row"><span>Steering sensitivity</span><span class="slide"><input id="sensitivity" type="range" min="0.5" max="1" step="0.05" value="1"><output></output></span></label></div>
+<div class="group"><h3>Touch</h3><label class="row"><span>On-screen driving controls<small>Appear on touch screens.</small></span><input id="touch" type="checkbox" role="switch" checked></label></div>
+<div class="group"><h3>Keyboard</h3><dl><div><dt>Throttle</dt><dd>W or ↑</dd></div><div><dt>Brake</dt><dd>S or ↓</dd></div><div><dt>Steer</dt><dd>A D or ← →</dd></div><div><dt>Handbrake</dt><dd>Space</dd></div><div><dt>ERS</dt><dd>E</dd></div><div><dt>ERS mode</dt><dd>Q</dd></div><div><dt>DRS</dt><dd>F</dd></div><div><dt>Camera</dt><dd>C</dd></div><div><dt>Reset car</dt><dd>R</dd></div><div><dt>Pause</dt><dd>Esc</dd></div></dl></div>
+<div class="group"><h3>Gamepad (Xbox layout)</h3><dl><div><dt>Throttle / brake</dt><dd>RT / LT</dd></div><div><dt>Steer</dt><dd>Left stick or D-pad</dd></div><div><dt>Handbrake</dt><dd>A</dd></div><div><dt>ERS mode</dt><dd>B</dd></div><div><dt>ERS</dt><dd>X</dd></div><div><dt>DRS</dt><dd>Y</dd></div><div><dt>Camera</dt><dd>RB</dd></div><div><dt>Reset car</dt><dd>View</dd></div><div><dt>Pause</dt><dd>Menu</dd></div></dl></div>
+  </div>
+  <div class="panel" role="tabpanel" id="set-audio" aria-labelledby="tab-audio" hidden>
+<div class="group"><h3>Volume</h3><label class="row"><span>Master</span><span class="slide"><input id="volMaster" type="range" min="0" max="1" step="0.05" value="0.8"><output></output></span></label>
+<label class="row"><span>Engine</span><span class="slide"><input id="volEngine" type="range" min="0" max="1" step="0.05" value="0.7"><output></output></span></label>
+<label class="row"><span>Effects<small>Tyres, impacts and alerts.</small></span><span class="slide"><input id="volEffects" type="range" min="0" max="1" step="0.05" value="0.8"><output></output></span></label>
+<label class="row"><span>Ambience<small>Wind, rain and crowd.</small></span><span class="slide"><input id="volAmbience" type="range" min="0" max="1" step="0.05" value="0.6"><output></output></span></label></div>
+  </div>
+  <div class="panel" role="tabpanel" id="set-gameplay" aria-labelledby="tab-gameplay" hidden>
+<div class="group"><h3>Difficulty</h3><label class="row"><span>AI difficulty</span><select id="aiLevel"><option value="rookie">Rookie</option><option value="amateur" selected>Amateur</option><option value="professional">Professional</option><option value="expert">Expert</option></select></label><output id="levelNote"></output></div>
+<div class="group"><h3>Race rules</h3><label class="row"><span>DRS rules<small>Simulation: within 1 s, from lap 2. Arcade: any time in a zone.</small></span><select id="drsRules"><option value="simulation" selected>Simulation</option><option value="arcade">Arcade</option></select></label>
+<label class="row"><span>Vehicle damage<small>Turning it off repairs the car.</small></span><input id="damageOn" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Incident replays<small>Replay major crashes automatically.</small></span><input id="autoReplay" type="checkbox" role="switch" checked></label></div>
+  </div>
+  </div>
+  <footer><button type="button" id="resetTab">Reset this tab</button><button data-go="home" class="primary">Done</button></footer>
  </section>
 </main>
 <button id="back">Back to editor</button>

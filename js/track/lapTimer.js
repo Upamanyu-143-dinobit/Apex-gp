@@ -20,6 +20,7 @@ export function createLapTimer(checkpoints) {
       return (lap ? `Lap ${lap}  ${f(time)}` : 'Cross the line to start') + (best ? `  Best ${f(best)}` : '');
     },
     get lap() { return lap; },
+    get best() { return best; },
   };
   return state;
 }

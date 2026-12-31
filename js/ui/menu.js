@@ -1,8 +1,9 @@
 // Screens, selection cards, saved settings and pause. Game systems are reached through the existing controls.
 import { loadJson } from '../assets/loader.js';
 import { createWizard } from './wizard.js';
+import { createSettings } from './settings.js';
 
-const SAVED = ['ogModel', 'vegQ', 'crowdQ', 'car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'damageOn', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
+const SAVED = ['ogModel', 'autoRes', 'vegQ', 'crowdQ', 'car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'damageOn', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
 const KEY = 'apex-settings';
 
 function thumbnail(def) {
@@ -39,6 +40,8 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
     try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(SAVED.map((id) => [id, id === 'view' && api.active ? view : value($(id))])))); } catch { /* storage unavailable */ }
   };
 
+  const settings = createSettings({ saved: SAVED, emit, save, apply: () => apply() });
+
   const preview = () => { cameras.set('orbit'); $('view').value = view; };
   function apply() {
     sun.shadowEnabled = $('shadows').checked;
@@ -64,6 +67,7 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
     menu.querySelectorAll('nav button').forEach((b) => b.classList.toggle('selected', b.dataset.tab === menu.dataset.tab));
     mark();
     wizard.refresh();
+    settings.refresh(paused);
     save();
   }
   function open() {
@@ -146,11 +150,16 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
 
   api.idle = (dt) => { // while a menu is open the race is frozen
     if (body.classList.contains('preview')) return; // while a menu is open the race is frozen
-    camera.alpha += dt * 0.15;
-    cameras.update(dt);
+    const track = api.stage?.active;
+    if (!track) {
+      if (!body.classList.contains('showroom')) camera.alpha += dt * 0.15; // the showroom holds its angle
+      cameras.update(dt);
+    }
     weather.update(menu.dataset.screen === 'setup' ? dt : 0, 0);
+    if (track) api.stage.update(dt); // after weather, which also sets the fog
   };
   api.ready = async () => {
+    settings.captureDefaults(); // before stored values are applied
     let stored = {};
     try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first visit */ }
     for (const kind of ['car', 'track']) {
@@ -166,6 +175,7 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
     }
     view = stored.view || 'chase';
     apply();
+    settings.refresh(paused);
     preview();
     camera.radius = 7;
     mark();

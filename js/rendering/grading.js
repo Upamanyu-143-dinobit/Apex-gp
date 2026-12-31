@@ -23,6 +23,9 @@ export function parseCube(text) {
   return { size, data };
 }
 
+const LUT_KEY = 'apex-lut';
+const forget = () => { try { localStorage.removeItem(LUT_KEY); } catch { /* ignore */ } };
+
 export function createGrading(scene, camera, weather) {
   const $ = (id) => document.getElementById(id);
   let pass = null, lut = null, lutSize = 0;
@@ -64,9 +67,12 @@ export function createGrading(scene, camera, weather) {
   $('lutFile').addEventListener('change', async () => {
     const file = $('lutFile').files[0];
     if (!file) return;
-    const cube = parseCube(await file.text());
+    const text = await file.text(), cube = parseCube(text);
     setLut(cube);
-    $('lutNote').textContent = cube ? `LUT loaded: ${file.name}` : 'That is not a 3D .cube file (size 2–33).';
+    let kept = true;
+    if (cube) try { localStorage.setItem(LUT_KEY, JSON.stringify({ name: file.name, text })); } catch { kept = false; forget(); }
+    else forget();
+    $('lutNote').textContent = cube ? `LUT loaded: ${file.name}${kept ? '' : ' (too large to save)'}` : 'That is not a 3D .cube file (size 2–33).';
   });
   $('gradeReset').addEventListener('click', () => {
     for (const input of document.querySelectorAll('#grade input[type=range]')) input.value = input.defaultValue;
@@ -74,6 +80,11 @@ export function createGrading(scene, camera, weather) {
     $('lutFile').value = '';
     $('lutNote').textContent = '';
     setLut(null);
+    forget();
   });
+  try { // bring back the last loaded LUT
+    const stored = JSON.parse(localStorage.getItem(LUT_KEY)), cube = stored && parseCube(stored.text);
+    if (cube) { setLut(cube); $('lutNote').textContent = `LUT loaded: ${stored.name}`; }
+  } catch { /* none saved */ }
   return { build };
 }

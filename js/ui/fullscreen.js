@@ -16,12 +16,13 @@ const exit = () => (document.exitFullscreen || document.webkitExitFullscreen).ca
 if (request) {
   // Capture phase, so the request is made inside the player's own click.
   addEventListener('click', (e) => { if (e.target.closest(LAUNCH)) enter(); }, true);
-  const buttons = [document.querySelector('.actions'), document.querySelector('.settings footer')].map((parent) => {
+  const buttons = [document.querySelector('.actions'), document.getElementById('fsSlot')].map((parent) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'fsBtn', textContent: 'Fullscreen' });
     b.addEventListener('click', () => { if (current()) exit(); else enter(); b.blur(); });
     parent.prepend(b);
     return b;
   });
+  document.getElementById('fsRow').hidden = false;
   // Only relabel and resize here: never re-enter after the player has left.
   const changed = () => {
     buttons.forEach((b) => { b.textContent = current() ? 'Exit fullscreen' : 'Fullscreen'; });

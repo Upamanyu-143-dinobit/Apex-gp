@@ -22,8 +22,12 @@ export function toSpec(p = {}) {
 }
 
 // rig = { root, wheels }. It stays alive; only the visuals under it are swapped.
+// Built cars are parked (detached and disabled) and reused, never rebuilt: building one blocks
+// the main thread and throws away its compiled shaders. All team cars share geometry, so there
+// is one per model type ("OG" and GLB) and switching team only swaps materials.
 export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) {
-  let unload = () => {};
+  const parked = new Map(), defs = new Map();
+  let current = null;
   let token = 0;
 
   function fromModel(container, def) {
@@ -39,7 +43,7 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
     rig.root.computeWorldMatrix(true);
     const toLocal = B.Matrix.Invert(rig.root.getWorldMatrix());
     const nodes = holder.getDescendants(false);
-    const made = [];
+    const made = [], wheels = [];
     for (const [key, name] of Object.entries(def.wheels || {})) {
       const node = nodes.find((n) => n.name === name);
       if (!node) continue;
@@ -53,48 +57,87 @@ export function createCarManager(scene, rig, onLoaded, beforeUnload = () => {}) 
       spin.computeWorldMatrix(true);
       node.setParent(spin); // keeps the wheel's authored orientation
       made.push(pivot);
-      rig.wheels.push({ pivot, spin, front: key.startsWith('f') });
+      wheels.push({ pivot, spin, front: key.startsWith('f') });
     }
-    return () => { made.forEach((n) => n.dispose()); holder.dispose(); container.dispose(); };
+    return { keep: true, nodes: [holder, ...made], wheels, dispose: () => { made.forEach((n) => n.dispose()); holder.dispose(); container.dispose(); } };
   }
+
+  const keyOf = (def) => (def.builder === 'team' && team.ready() ? `team:${team.og()}`
+    : def.builder === 'formula' ? 'formula' : def.model ? `model:${def.id}` : 'vehicle');
 
   function procedural(def) {
     if (def.builder === 'team' && team.ready()) {
       const car = team.build(scene, def.id, team.chosen(def.id));
-      car.root.parent = rig.root;
-      rig.wheels.push(...car.wheels);
-      [rig.root, car.root, ...car.root.getDescendants(false)].forEach((n) => n.computeWorldMatrix(true));
-      rig.animate = car.animate;
-      return car.dispose;
+      return { keep: true, team: car.root, nodes: [car.root], wheels: car.wheels, animate: car.animate, dispose: car.dispose };
     }
     const visual = def.builder === 'formula' ? createFormulaCar(scene) : createVehicle(scene);
-    visual.root.parent = rig.root;
-    rig.wheels.push(...visual.wheels);
-    rig.animate = visual.animate;
-    // Fresh world matrices so camera attachment points are read correctly.
-    [rig.root, visual.root, ...visual.root.getDescendants(false)].forEach((n) => n.computeWorldMatrix(true));
+    // The plain test car is not kept: its 'paint' material would shadow the formula car's.
+    return { keep: def.builder === 'formula', nodes: [visual.root], wheels: visual.wheels, animate: visual.animate,
+      dispose: () => visual.root.dispose(false, true) };
+  }
+
+  function park(car) {
+    if (!car.keep) { car.dispose(); return; }
+    for (const node of car.nodes) { node.setEnabled(false); node.parent = null; }
+  }
+
+  function attach(car, def) {
+    for (const node of car.nodes) { node.parent = rig.root; node.setEnabled(true); }
+    rig.wheels.push(...car.wheels);
+    rig.animate = car.animate || null;
+    if (car.team) team.repaint(car.team, scene, def.id, team.chosen(def.id));
     if (def.visual?.paint) {
-      scene.getMaterialByName('paint').albedoColor = B.Color3.FromHexString(def.visual.paint).toLinearSpace();
+      const paint = scene.getMaterialByName('paint');
+      if (paint) paint.albedoColor = B.Color3.FromHexString(def.visual.paint).toLinearSpace();
     }
     if (def.builder === 'formula') applyLivery(scene);
-    return () => visual.root.dispose(false, true);
+    // Fresh world matrices so camera attachment points are read correctly.
+    [rig.root, ...rig.root.getDescendants(false)].forEach((n) => n.computeWorldMatrix(true));
+  }
+
+  async function definition(id) {
+    if (defs.has(id)) return defs.get(id);
+    const fallback = { id: 'prototype', name: 'Prototype Formula Car' };
+    const def = await loadJson(`assets/cars/${id}/car.json`, fallback);
+    if (def !== fallback) defs.set(id, def);
+    return def;
   }
 
   return {
     async load(id) {
       const mine = ++token;
-      const folder = `assets/cars/${id}/`;
-      const def = await loadJson(`${folder}car.json`, { id: 'prototype', name: 'Prototype Formula Car' });
+      const def = await definition(id);
       await team.preload(scene);
-      const container = await loadModel(folder, def.model, scene);
+      const ready = parked.get(keyOf(def));
+      const container = ready ? null : await loadModel(`assets/cars/${id}/`, def.model, scene);
       if (mine !== token) { container?.dispose(); return; } // a newer choice won
       beforeUnload();
-      unload();
-      rig.animate = null;
+      if (current) park(current);
       rig.wheels.length = 0;
-      unload = container ? fromModel(container, def) : procedural(def);
+      rig.root.flap = null; // main.js re-finds the DRS flap on the new car
+      // A model that failed to load is cached under the fallback builder's key, so it can be retried.
+      const key = container || !def.model ? keyOf(def) : null;
+      current = ready || (container ? fromModel(container, def) : procedural(def));
+      if (!key) current.keep = false;
+      else if (current.keep) parked.set(key, current);
+      attach(current, def);
       team.badge(def.id);
-      onLoaded({ def, spec: toSpec(def.physics), fallback: !container && !!def.model });
+      onLoaded({ def, spec: toSpec(def.physics), fallback: !container && !ready && !!def.model });
+    },
+    // Called behind the start-up screen: builds the team car and every livery ahead of time.
+    async prepare(selected) {
+      await team.preload(scene);
+      if (!team.ready()) return;
+      const key = `team:${team.og()}`;
+      let car = parked.get(key);
+      if (!car) {
+        car = procedural(team.teams()[0]);
+        park(car);
+        parked.set(key, car);
+      }
+      team.warm(scene, car.team);
+      const id = car === current && selected();
+      if (id && team.has(id)) team.repaint(car.team, scene, id, team.chosen(id));
     },
   };
 }

@@ -1,0 +1,67 @@
+/* Team and car selection */
+.showroom #lens, .showroom #teamBadge { display: none !important; }
+.showroom #menu { padding: 0; overflow: hidden; pointer-events: none; background: linear-gradient(#05060ab0, #0000 28% 70%, #05060ae0); }
+.showroom #menu .setup.card { width: 100%; height: 100%; max-height: none; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(10px, 4vw, 56px) calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; overflow: hidden; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.showroom .setup > nav { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; pointer-events: auto; scrollbar-width: none; }
+.showroom .setup > nav button { flex: 0 0 auto; min-height: 36px; background: #0b0d11b0; border: 0; border-bottom: 3px solid #ffffff26; border-radius: 0; font-size: .8rem; }
+.showroom .setup > nav button.selected { border-color: var(--team); color: #fff; }
+.showroom .tab.cars { flex: 1; min-height: 0; }
+.tab.cars > .cards { display: none !important; }
+.showroomUi { flex: 1; min-height: 0; display: grid; grid-template: "info stats" auto "car car" 1fr "dock dock" auto / minmax(0, 1fr) 300px; gap: 8px; }
+.srInfo { grid-area: info; align-self: start; text-shadow: 0 2px 8px #000; }
+.srInfo img { float: left; width: 72px; height: 48px; object-fit: contain; padding: 4px; margin-right: 14px; border-radius: 4px; }
+.srInfo h2 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 3.4rem); font-style: italic; text-transform: uppercase; line-height: 1.05; }
+.srInfo dl { clear: both; display: flex; flex-wrap: wrap; gap: 6px 0; margin: 10px 0 0; }
+.srInfo dl div { padding: 0 16px; border-left: 3px solid var(--team); }
+.srInfo dt { color: #c5cad3; font-size: .75rem; } .srInfo dd { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.srStats { grid-area: stats; align-self: start; pointer-events: auto; background: #0b0d11cc; border-top: 3px solid var(--team); padding: 0 14px; max-height: 100%; overflow: auto; }
+.srStats summary, .srCustom summary { min-height: 36px; align-content: center; font-weight: 700; cursor: pointer; }
+.srStats ul { list-style: none; margin: 0; padding: 0; }
+.srStats li { display: grid; grid-template-columns: 90px 1fr 52px; align-items: center; gap: 8px; min-height: 26px; font-size: .8rem; }
+.srStats li b { text-align: right; }
+.srStats meter { width: 100%; height: 6px; -webkit-appearance: none; appearance: none; background: #ffffff26; border: 0; }
+.srStats meter::-webkit-meter-bar { height: 6px; background: #ffffff26; border: 0; }
+.srStats meter::-webkit-meter-optimum-value { background: var(--team); filter: brightness(1.4); }
+.srStats meter::-moz-meter-bar { background: var(--team); }
+.srStats p { margin: 6px 0 10px; color: var(--muted); font-size: .75rem; }
+.srDock { grid-area: dock; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+.srDock > *, .showroom #note { pointer-events: auto; }
+.srLiveries { display: flex; gap: 6px; }
+.srDock button[aria-pressed=true] { border-color: #fff; box-shadow: inset 0 -4px var(--own, var(--team)); }
+.srNav { display: flex; gap: 6px; min-width: 0; max-width: 100%; }
+.srLiveries { flex-shrink: 0; }
+.srNav > button { min-width: 44px; font-size: 1.8rem; line-height: 1; background: #0b0d11d0; }
+.srStrip { display: flex; gap: 4px; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+.srStrip button { flex: 0 0 auto; min-width: 72px; height: 52px; padding: 4px 8px; background: #0b0d11d0; box-shadow: inset 0 -4px var(--own); font-size: .75rem; }
+.srStrip img { display: block; width: 58px; height: 36px; object-fit: contain; background: #fff; border-radius: 3px; }
+.srCustom { background: #0b0d11e8; padding: 0 12px; width: min(560px, 100%); text-align: center; }
+.srCustom #livery { max-height: 22vh; text-align: left; }
+#menu .srCustom label { justify-content: space-between; }
+.showroom #note:empty { display: none; }
+.showroom #menu .setup footer { position: static; justify-content: center; margin: 0; padding: 0; background: none; pointer-events: auto; }
+.showroom .setup footer button { min-width: 110px; }
+.showroom .setup footer .primary { min-width: 200px; }
+@media (max-width: 700px) {
+  .showroomUi { grid-template: "info" auto "stats" auto "car" 1fr "dock" auto / minmax(0, 1fr); }
+  .srInfo img { width: 52px; height: 36px; margin-right: 10px; }
+  .srInfo dl div { padding: 0 10px; }
+  .showroom .setup footer button { min-width: 0; }
+  .showroom .setup footer .primary { flex: 1; }
+}
+@media (max-height: 500px) {
+  .showroom .setup > nav { display: none; }
+  .srInfo h2 { font-size: 1.4rem; } .srInfo dl { margin-top: 4px; } .srInfo dd { font-size: .85rem; }
+  .srDock { display: flex; justify-content: center; }
+  .srStats { max-height: 45vh; }
+}
+
+/* Transitions. The veil sits between the 3D view and the menu, or over both when leaving. */
+.stageVeil { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 60%, #171a24, #05060a 75%); opacity: 0; pointer-events: none; }
+.stageVeil.full { z-index: 40; }
+.showroom .showroomUi, .showroom .setup > nav, .showroom .setup footer { animation: srIn .4s ease-out both; }
+@keyframes srIn { from { opacity: 0; } }
+.stageSpinner { position: fixed; left: 50%; top: 52%; translate: -50% -50%; z-index: 41; display: flex; align-items: center; gap: 10px; font-weight: 700; pointer-events: none; }
+.stageSpinner[hidden] { display: none; }
+.stageSpinner i { width: 22px; height: 22px; border: 3px solid #ffffff33; border-top-color: #fff; border-radius: 50%; animation: srSpin .8s linear infinite; }
+@keyframes srSpin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .showroom .showroomUi, .showroom .setup > nav, .showroom .setup footer, .stageSpinner i { animation: none; } }
