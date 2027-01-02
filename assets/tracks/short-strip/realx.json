@@ -1,0 +1,11 @@
+{
+  "circuit": "short-strip",
+  "asphalt": {
+    "rubber": {
+      "enabled": false
+    },
+    "brakingMarks": {
+      "enabled": false
+    }
+  }
+}

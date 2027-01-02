@@ -96,7 +96,6 @@ export function createCameraManager(camera, canvas, root, motion) {
       if (!calm) { // road vibration grows with speed
         const shake = view.shake * c.ratio * c.ratio;
         eye.y += shake * (Math.sin(time * 47) + 0.5 * Math.sin(time * 83));
-        target.y += shake * 2 * Math.sin(time * 31);
       }
       if (blend < 1) {
         blend = Math.min(1, blend + dt / TRANSITION_SECONDS);

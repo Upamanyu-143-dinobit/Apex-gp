@@ -51,3 +51,12 @@
   .settings select { width: 140px; }
 }
 @media (max-height: 500px) { .settings h2 { display: none; } }
+
+/* Graphics engine selector */
+.settings .gfx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.settings .gfx button { text-align: left; padding: 12px 14px; background: #181b22; border: 1px solid #343945; border-left: 6px solid #343945; border-radius: 4px; transition: border-color .2s, background .2s; }
+.settings .gfx small { display: block; margin-top: 4px; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.settings .gfx [aria-checked=true] { border-color: var(--accent); background: #232731; }
+.settings .gfx [aria-checked=true] b::after { content: "Active"; margin-left: 8px; font-size: .75rem; color: #ffc04d; }
+.gfx-toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 100; max-width: 90vw; padding: 10px 16px; background: #111318; color: #fff; border-left: 4px solid #ffc04d; }
+@media (max-width: 560px) { .settings .gfx { grid-template-columns: 1fr; } }

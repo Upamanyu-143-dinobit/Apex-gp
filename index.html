@@ -11,16 +11,23 @@
 <link rel="stylesheet" href="css/tracks.css">
 </head>
 <body class="menu">
+<!-- Company intro. To replace it, change the file or data-src. -->
+<div id="splash" data-src="assets/splash/intro.mp4">
+ <style>#splash{position:fixed;inset:0;z-index:100;background:#000;transition:opacity .5s}#splash.out{opacity:0;pointer-events:none}#splash video{width:100%;height:100%;object-fit:contain;pointer-events:none}#splash button{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:8px 14px;font:14px system-ui,sans-serif;color:#fff;background:#0009;border:1px solid #fff5;border-radius:20px}#splash [hidden]{display:none}</style>
+ <video playsinline preload="auto" disableremoteplayback aria-label="Company intro"></video>
+ <button type="button" hidden></button>
+</div>
+<script src="js/ui/splash.js"></script>
 <div id="loading" role="status" aria-live="polite"><div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h2>Starting Project Apex</h2><progress hidden></progress><small hidden></small><p>Brake in a straight line, then turn in.</p><nav></nav></div>
 <canvas id="game" aria-label="3D view of the car"></canvas>
 <div id="lens"></div>
 <div class="hud">
-  <div class="racebox"><pre id="race"></pre><button id="restart">Restart race</button></div>
+  <div class="racebox"><div id="race"></div><button id="restart">Restart race</button></div>
   <b id="count"></b>
   <b id="flag"></b>
   <div class="info card"><b id="trackName"></b><div id="wx"></div><div id="lap"></div><output id="fps"></output></div>
   <div class="actions"><button id="camera">Camera</button><button id="reset">Reset</button><button id="hide">Hide HUD</button><button id="replayBtn">Replay</button><button id="pause">Pause</button></div>
-  <div id="dmg" class="card"></div>
+  <div id="dmg"></div>
   <div class="ers" role="toolbar" aria-label="Racing controls"><button id="ersBtn" title="E">ERS</button><button id="modeBtn" title="Q">balanced</button><button id="drsBtn" title="F">DRS</button><button id="hbBtn" data-control="handbrake" title="Space">H-brake</button></div>
   <div class="dash">
     <div class="cluster">
@@ -65,13 +72,20 @@
   <div class="panel" role="tabpanel" id="set-general" aria-labelledby="tab-general">
 <div class="group"><h3>Display</h3><div class="row" id="fsRow" hidden><span>Fullscreen</span><span id="fsSlot"></span></div>
 <label class="row"><span>Telemetry<small>Speed, gear, revs and pedals.</small></span><input id="showDash" type="checkbox" role="switch" checked></label>
-<label class="row"><span>Damage panel</span><input id="showDamage" type="checkbox" role="switch" checked></label>
+<label class="row"><span>Damage and tyre panel</span><input id="showDamage" type="checkbox" role="switch" checked></label>
 <label class="row"><span>Track and weather<small>Circuit name, lap times and standings.</small></span><input id="showInfo" type="checkbox" role="switch" checked></label></div>
 <div class="group"><h3>Chase camera</h3><label class="row"><span>Distance</span><span class="slide"><input id="distance" type="range" min="5" max="12" step="0.5" value="7"><output></output></span></label>
 <label class="row"><span>Height</span><span class="slide"><input id="height" type="range" min="1.5" max="5" step="0.1" value="2.4"><output></output></span></label></div>
 <div class="group"><h3>All settings</h3><div class="row"><span>Restore defaults<small>Resets every tab. Your car, track and race setup stay.</small></span><button type="button" id="resetAll">Reset all</button></div></div>
   </div>
   <div class="panel" role="tabpanel" id="set-graphics" aria-labelledby="tab-graphics" hidden>
+<div class="group"><h3>Graphics engine</h3>
+<div class="gfx" role="radiogroup" aria-label="Graphics engine">
+<button type="button" role="radio" data-gfx="default" aria-checked="true"><b>Default Engine</b><small>The original Apex GP look. The most compatible choice.</small></button>
+<button type="button" role="radio" data-gfx="realx" aria-checked="false"><b>AA RealX Engine</b><small>Cascaded shadows, richer paint and reflections, sharper image.</small></button></div>
+<select id="gfxEngine" hidden><option value="default" selected>Default</option><option value="realx">AA RealX</option></select><output id="rxNote"></output>
+<label class="row"><span>RealX quality</span><select id="rxQuality" disabled><option value="performance">Performance</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select></label>
+<label class="row"><span>Motion blur<small>RealX High or Ultra.</small></span><input id="rxBlur" type="checkbox" role="switch" disabled></label></div>
 <div class="group"><h3>Quality</h3><label class="row"><span>Graphics preset<small>Overall rendering detail.</small></span><select id="quality"><option value="performance">Performance</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
 <label class="row"><span>Auto resolution<small>Lowers resolution to hold the frame rate.</small></span><input id="autoRes" type="checkbox" role="switch" checked></label></div>
 <div class="group"><h3>Cars and scenery</h3><label class="row"><span>OG car model<small>Use the original Formula car.</small></span><input id="ogModel" type="checkbox" role="switch" checked></label><output id="ogNote"></output>

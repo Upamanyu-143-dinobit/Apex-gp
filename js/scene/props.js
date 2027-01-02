@@ -23,14 +23,14 @@ export function scatter(mesh, mat, spots, detail = false) {
 
 // Covered grandstand with seats, spectators, stairs, rail and roof trusses.
 // (x, z) is the front edge's centre; heading runs along it; side -1 builds to the left.
-export function grandstand(scene, { x, y = 0, z, heading = 0, length, side = -1 }) {
+export function grandstand(scene, { x, y = 0, z, heading = 0, length, side = -1, density = 0.82, color = '', roofColor = '' }) {
   const sin = Math.sin(heading), cos = Math.cos(heading);
   const at = (out, up, along, extra) => ({ x: x + cos * out * side + sin * along, y: y + up, z: z - sin * out * side + cos * along, ry: heading, ...extra });
   const box = (w, h, d) => B.MeshBuilder.CreateBox('stand', { width: w, height: h, depth: d }, scene);
   const concrete = material(scene, '#b9b6ae', 0.85), steel = material(scene, '#59616a', 0.35, 1);
   surface(concrete, 'concrete', 30, 2);
   surface(steel, 'metal', 4, 1);
-  const seat = material(scene, '#23508f', 0.6);
+  const seat = material(scene, color || '#23508f', 0.6);
   const steps = [], seats = [], stairs = [], rails = [], frame = [];
   const crowd = ['#c0392b', '#e8e4da', '#2d6cb5', '#e0a21a'].map((hex) => ({ hex, spots: [] }));
   let seed = 11;
@@ -41,7 +41,7 @@ export function grandstand(scene, { x, y = 0, z, heading = 0, length, side = -1 
     for (let w = -length / 2 + 0.6; w < length / 2; w += 0.9) {
       if (Math.abs((w + length) % 24 - 12) < 0.9) { stairs.push(at(out, top + 0.08, w, { s: [0.75, 0.16, 1.1] })); continue; }
       seats.push(at(out + 0.25, top + 0.35, w));
-      if (rand() < 0.82) crowd[Math.floor(rand() * 4)].spots.push(at(out, top + 0.55, w + rand() * 0.2, { color: 0.6 + rand() * 0.7 }));
+      if (rand() < density) crowd[Math.floor(rand() * 4)].spots.push(at(out, top + 0.55, w + rand() * 0.2, { color: 0.6 + rand() * 0.7 }));
     }
   }
   rails.push(at(0.1, 2.1, 0, { s: [0.08, 0.08, length] }), at(0.1, 1.65, 0, { s: [0.05, 0.05, length] }));
@@ -55,11 +55,24 @@ export function grandstand(scene, { x, y = 0, z, heading = 0, length, side = -1 
   scatter(box(1, 1, 1), concrete, stairs);
   scatter(box(1, 1, 1), steel, rails);
   scatter(box(1, 1, 1), steel, frame);
-  scatter(box(1, 1, 1), material(scene, '#d9dbde', 0.4, 0.4), [at(5.8, 11.4, 0, { s: [13, 0.18, length + 3] })]);
+  scatter(box(1, 1, 1), material(scene, roofColor || '#d9dbde', 0.4, 0.4), [at(5.8, 11.4, 0, { s: [13, 0.18, length + 3] })]);
   const skin = material(scene, '#c79a7a', 0.8);
   for (const group of crowd) {
     scatter(box(0.34, 0.6, 0.46), material(scene, group.hex, 0.85), group.spots, true);
     scatter(B.MeshBuilder.CreateIcoSphere('head', { radius: 0.17, subdivisions: 2 }, scene), skin,
       group.spots.map((p) => ({ ...p, y: p.y + 0.46, color: 1 })), true);
   }
+}
+
+// A configured covered stand: built at the origin, then placed with the mesh transform.
+export function placedStand(scene, s, y = s.position[1]) {
+  const before = scene.meshes.length;
+  grandstand(scene, { x: 0, z: 0, heading: -Math.PI / 2, length: s.length, density: s.density, color: s.color, roofColor: s.roofColor });
+  const meshes = scene.meshes.slice(before);
+  for (const m of meshes) {
+    m.position.set(s.position[0], y, s.position[2]);
+    m.rotation.y = (s.rotation * Math.PI) / 180;
+    m.scaling.setAll(s.scale);
+  }
+  return meshes;
 }

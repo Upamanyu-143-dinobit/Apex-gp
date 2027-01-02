@@ -1,4 +1,5 @@
 import * as store from './store.js';
+import { createWorkspace } from './workspace.js';
 import { createRoute } from '../track/route.js';
 
 const HTML = `<canvas id="map" tabindex="0" aria-label="Track editor map. Click Add points to place points; drag existing points to move them."></canvas><div class="tools card">
@@ -25,29 +26,15 @@ export function createEditor({ menu, trackManager, camera, scene }) {
   const $ = (id) => document.getElementById(id);
   const host = $('editor');
   host.innerHTML = HTML;
+  let ws;
   const map = $('map'), ctx = map.getContext('2d');
   const sliders = [...host.querySelectorAll('[data-k]')];
   let def, history, at, selected = 0, adding = false, zoom = 1.6, pan = [0, 0], drag = null, armed = false;
 
   const say = (text) => { $('edInfo').textContent = text; };
-  function open(next) {
-    def = structuredClone(next);
-    history = [JSON.stringify(def)];
-    at = selected = 0;
-    draw();
-  }
-  function commit() {
-    const text = JSON.stringify(def);
-    if (text !== history[at]) { history.splice(++at, Infinity, text); if (history.length > 100) { history.shift(); at--; } }
-    draw();
-  }
-  function step(by) {
-    at = Math.max(0, Math.min(history.length - 1, at + by));
-    def = JSON.parse(history[at]);
-    selected = Math.min(selected, Math.max(0, def.centerline.length - 1));
-    draw();
-  }
-
+  function open(next) { def = structuredClone(next); selected = 0; draw(); return ws?.opened(); }
+  function commit() { draw(); ws.changed(); }
+  function step(by) { ws.step(by); }
   const scale = () => (Math.min(map.width, map.height) / 1400) * zoom;
   function fit() {
     const c = def.centerline;
@@ -99,7 +86,7 @@ export function createEditor({ menu, trackManager, camera, scene }) {
     $('edName').value = def.name;
     $('edNotes').value = def.description;
     const copy = structuredClone(def);
-    const { errors, warnings } = store.validate(copy);
+    const { errors, warnings } = def.custom ? store.validate(copy) : { errors: [], warnings: ['Built-in layout: duplicate it to change points.'] };
     say([!errors.length ? `Length ${copy.length} m` : '', ...errors, ...warnings].filter(Boolean).join(' · '));
     host.querySelector('[data-ed=add]').classList.toggle('selected', adding);
   }
@@ -107,38 +94,15 @@ export function createEditor({ menu, trackManager, camera, scene }) {
   function list() {
     $('edSaved').replaceChildren(new Option('Load a saved track…', ''), ...Object.values(store.all()).map((t) => new Option(t.name, t.id)));
   }
-  function save() {
-    const { errors } = store.validate(def);
-    if (errors.length) { say(`Not saved: ${errors.join(' ')}`); return false; }
-    try { store.put(def); } catch { say('Browser storage is unavailable or full. Export the text instead.'); return false; }
-    menu.refreshTrack(def.id, def);
-    list();
-    say(`Saved “${def.name}”.`);
-    return true;
-  }
-  async function world(mode) {
-    const { errors } = store.validate(def);
-    if (errors.length) return say(errors.join(' '));
-    say('Building the track…');
-    try { await trackManager.load(def.id, structuredClone(def)); } catch { return say('The track could not be built.'); }
-    document.body.classList.add(mode);
-    if (mode === 'testing') return menu.close();
-    // 3D preview: the real track, viewed with a wide orbit camera.
-    const s = createRoute(def).samples, p = s[Math.floor(s.length / 2)];
-    const focus = def.centerline[selected] || [p.x, p.z, p.y];
-    camera.upperRadiusLimit = 1500;
-    camera.panningSensibility = 8;
-    camera.target.set(focus[0], focus[2], focus[1]);
-    camera.radius = 350;
-    camera.beta = 0.8;
-    scene.fogDensity = 0.0002;
+  const save = () => ws.save();
+  async function world() {
+    if (ws.problems().length) return ws.say(ws.problems()[0]);
+    try { await trackManager.load(def.id, ws.draft()); } catch { return ws.say('The track could not be built.'); }
+    document.body.classList.add('testing');
+    menu.close();
   }
   $('back').addEventListener('click', () => {
-    document.body.classList.remove('testing', 'preview');
-    camera.panningSensibility = 0;
-    camera.upperRadiusLimit = 18;
-    camera.radius = 7;
-    camera.beta = 1.3;
+    document.body.classList.remove('testing');
     menu.showEditor();
   });
 
@@ -163,10 +127,11 @@ export function createEditor({ menu, trackManager, camera, scene }) {
     in: () => { zoom = Math.min(5, zoom * 1.3); draw(); }, out: () => { zoom = Math.max(.25, zoom / 1.3); draw(); }, fit,
     prev: () => { if (def.centerline.length) { selected = (selected - 1 + def.centerline.length) % def.centerline.length; draw(); } },
     next: () => { if (def.centerline.length) { selected = (selected + 1) % def.centerline.length; draw(); } },
-    save, test: () => world('testing'), preview: () => world('preview'),
+    save, test: world,
     new: () => open(store.newTrack()), empty: () => { adding = true; open(store.newTrack('empty')); },
     copy: () => { open({ ...def, id: store.newTrack().id, name: `${def.name} copy` }); save(); },
     remove: (button) => { // two taps, so nothing is lost by accident
+      if (!def.custom) return say('Built-in circuits cannot be deleted.');
       if (!armed) { armed = true; button.textContent = 'Tap again'; return; }
       store.remove(def.id); menu.refreshTrack(def.id, null); list(); open(store.newTrack());
     },
@@ -181,22 +146,23 @@ export function createEditor({ menu, trackManager, camera, scene }) {
         open({ ...safe, ...next, id: safe.id, custom: true, generator: 'circuit', model: null, name: String(next.name || safe.name).slice(0, 40), description: String(next.description || '').slice(0, 120), centerline: next.centerline.map(p => p.map(Number)) });
       } catch { say('That text is not valid JSON.'); }
     },
-    exit: () => menu.home(),
+    exit: () => { if (ws.leave()) menu.home(); },
   };
   host.addEventListener('click', (e) => {
     const b = e.target.closest('[data-ed]');
     if (!b) return;
+    if (!def.custom && ['add','insert','delete','start','reverse','smooth'].includes(b.dataset.ed)) return say('Duplicate this built-in circuit to change its points.');
     if (b.dataset.ed !== 'remove') { armed = false; host.querySelector('[data-ed=remove]').textContent = 'Delete track'; }
     actions[b.dataset.ed](b);
   });
   sliders.forEach((s) => {
-    s.addEventListener('input', () => { const p = def.centerline[selected]; if (p) { p[s.dataset.k] = Number(s.value); draw(); } });
+    s.addEventListener('input', () => { const p = def.custom && def.centerline[selected]; if (p) { p[s.dataset.k] = Number(s.value); draw(); } });
     s.addEventListener('change', commit);
   });
-  $('edAll').addEventListener('change', () => { def.centerline.forEach((p) => { p[3] = Number($('edAll').value); }); commit(); });
+  $('edAll').addEventListener('change', () => { if (!def.custom) return; def.centerline.forEach((p) => { p[3] = Number($('edAll').value); }); commit(); });
   $('edName').addEventListener('change', () => { def.name = $('edName').value.trim() || 'My circuit'; commit(); });
   $('edNotes').addEventListener('change', () => { def.description = $('edNotes').value; commit(); });
-  $('edSaved').addEventListener('change', () => { const t = store.get($('edSaved').value); if (t) open(t); });
+  $('edSaved').addEventListener('change', () => {  });
   $('edFile').addEventListener('change', async () => { $('edJson').value = (await $('edFile').files[0]?.text()) || ''; actions.import(); });
 
   map.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(.25, Math.min(5, zoom * (e.deltaY < 0 ? 1.12 : .89))); draw(); }, { passive: false });
@@ -204,7 +170,8 @@ export function createEditor({ menu, trackManager, camera, scene }) {
     map.setPointerCapture(e.pointerId);
     const [x, z] = toWorld(e);
     const hit = def.centerline.findIndex((p) => Math.hypot(p[0] - x, p[1] - z) * scale() < 18);
-    if (hit >= 0) { selected = hit; drag = { point: true }; }
+    if (!def.custom) drag = { x: e.clientX, y: e.clientY };
+    else if (hit >= 0) { selected = hit; drag = { point: true }; }
     else if (adding) {
       if (def.centerline.length >= 80) { say('Maximum 80 control points.'); return; }
       selected = def.centerline.length ? Math.min(selected + 1, def.centerline.length) : 0;
@@ -236,8 +203,8 @@ export function createEditor({ menu, trackManager, camera, scene }) {
   });
   addEventListener('resize', () => { if (host.offsetParent) draw(); });
 
-  open(store.newTrack());
-  list();
-  fit();
-  return { show: () => { list(); draw(); } };
+  def = store.newTrack();
+  ws = createWorkspace(host, { scene, trackManager, menu, open, fit, draw, def: () => def, put: (d) => { def = d; selected = Math.min(selected, Math.max(0, d.centerline.length - 1)); } });
+  open(def);
+  return { show: () => ws.show() };
 }

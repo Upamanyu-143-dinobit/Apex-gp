@@ -1,0 +1,23 @@
+{
+  "asphalt": {
+    "enabled": true,
+    "baseColor": "#454545",
+    "grain": {
+      "intensity": 0.65,
+      "scale": 1,
+      "roughness": 0.86
+    },
+    "surfaceVariation": 0.25,
+    "patches": 0.4,
+    "rubber": {
+      "enabled": true,
+      "intensity": 0.7
+    },
+    "brakingMarks": {
+      "enabled": true,
+      "intensity": 0.4
+    },
+    "paintWear": 0.2,
+    "environmentIntensity": 0.8
+  }
+}

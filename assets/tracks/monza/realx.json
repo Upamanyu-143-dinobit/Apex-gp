@@ -1,0 +1,60 @@
+{
+  "circuit": "monza",
+  "asphalt": {},
+  "kerbs": {
+    "default": {
+      "primaryColor": "#D71920",
+      "secondaryColor": "#FFFFFF",
+      "pattern": "alternating",
+      "stripeLength": 4,
+      "roughness": 0.82,
+      "paintWear": 0.18,
+      "stripeSpacing": 0,
+      "stripeWidth": 1,
+      "scuffColor": "#1E1C1A",
+      "bumpStrength": 0.5,
+      "environmentIntensity": 0.7
+    },
+    "sections": {
+      "rettifilo": {
+        "from": 430,
+        "to": 600,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      },
+      "roggia": {
+        "from": 1345,
+        "to": 1420,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      },
+      "lesmo1": {
+        "from": 1620,
+        "to": 1730,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      },
+      "lesmo2": {
+        "from": 1885,
+        "to": 1945,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      },
+      "ascari": {
+        "from": 2695,
+        "to": 2895,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      },
+      "parabolica": {
+        "from": 3585,
+        "to": 3800,
+        "primaryColor": "#D71920",
+        "secondaryColor": "#FFFFFF"
+      }
+    }
+  },
+  "markings": {
+    "gridSlotAtSpawn": true
+  }
+}

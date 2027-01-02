@@ -1,7 +1,8 @@
 import { GroundNoise } from './ground.js';
 import { surface } from '../materials/library.js';
 import { material } from './circuit.js';
-import { scatter, grandstand } from './props.js';
+import { scatter, grandstand, placedStand } from './props.js';
+import { limit } from './standView.js';
 import { crown, grassClump, materials, byCell } from './vegetation.js';
 import { attachHD } from './vegetationHD.js';
 import { monaco, coastOf } from './monaco.js';
@@ -11,6 +12,10 @@ import { buildCrowd } from '../crowd/crowd.js';
 export function createScenery(scene, route) {
   const { samples, half, wall } = route;
   const crowd = buildCrowd(scene, route);
+  // Covered stands for both engines; AA RealX-only ones are built by the trackside layer.
+  for (const s of route.stands || []) {
+    if (s.model === 'pavilion' && s.enabled && s.engines.includes('default')) limit(placedStand(scene, s), s);
+  }
   let seed = 7; // same park every load
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const up = B.Vector3.Up();
@@ -210,7 +215,7 @@ export function createScenery(scene, route) {
     const c = samples[0], edge = wall + 3;
     const room = [-30, 0, 30].every((w) => [2, 12].every((o) =>
       route.nearest(c.x - c.nx * (edge + o) + c.tx * w, c.z - c.nz * (edge + o) + c.tz * w).distance > wall + 1));
-    if (room) grandstand(scene, { x: c.x - c.nx * edge, y: c.y, z: c.z - c.nz * edge, heading: Math.atan2(c.tx, c.tz), length: 60 });
+    if (room && !route.stands) grandstand(scene, { x: c.x - c.nx * edge, y: c.y, z: c.z - c.nz * edge, heading: Math.atan2(c.tx, c.tz), length: 60 });
     const p = samples[0];
     scatter(box(p.half * 2 - 1, 0.01, 0.8), material(scene, '#e8e6df', 0.6), [at(p, 0, 0.05)]);
     return;
@@ -226,7 +231,7 @@ export function createScenery(scene, route) {
 
   // Grandstand with crowd, pit building, garages, paddock and pit lane.
   const doors = [];
-  grandstand(scene, { x: -24, z: 40, length: 200 });
+  if (!route.stands) grandstand(scene, { x: -24, z: 40, length: 200 });
   scatter(box(1, 1, 1), material(scene, '#e6e4de', 0.6), [
     { x: 38, y: 4, z: 40, s: [10, 8, 200] }, { x: 37, y: 8.4, z: 40, s: [13, 0.5, 204] },
     ...[-60, 0, 60, 120].map((z) => ({ x: 60, y: 2.5, z, s: [12, 5, 30] }))]);

@@ -1,5 +1,7 @@
 // Instanced spectators and flags. One shared vertex shader animates them; no skeletons.
 import { planStands } from './place.js';
+import * as model3 from '../track/stands.js';
+import { limit, cull, shown, restricted } from '../scene/standView.js';
 const B = window.BABYLON;
 import { COUNTRIES, TEAMS } from './flags.js';
 // fill, near range, medium range, far range, animation
@@ -87,17 +89,27 @@ export function buildCrowd(scene, route, host = route.country) {
   art.update(); art.hasAlpha = true;
   const picture = mat(false, false);
   picture.albedoTexture = art; picture.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHATEST;
-  const flagSpots = new Map(), plans = planStands(route), tiers = [], metal = [];
+  // Configured stands replace the automatic plan.
+  const plans = !route.stands ? planStands(route) : route.stands.filter((c) => c.model === 'tiered' && c.enabled).map((c) => {
+    const at = (deep, along) => model3.at(c, deep * c.scale, c.mirror ? -along : along);
+    const ground = model3.corners(c).map(([x, z]) => route.terrain(x, z));
+    return { x: c.position[0], z: c.position[2], top: c.position[1], low: Math.min(...ground, c.position[1]) - 0.3, length: model3.span(c), rows: Math.round(c.rows), at,
+      heading: (c.rotation * Math.PI) / 180, fill: c.density, seed: c.seed, k: c.scale, color: c.color, item: restricted(c) ? c : null };
+  });
+  const flagSpots = new Map(), batches = new Map();
   const nations = Object.keys(COUNTRIES), teams = Object.keys(TEAMS);
   stands = plans.map((s) => {
     let seed = s.seed;
+    const k = s.k || 1, group = s.item ? s.item.id : s.color || '';
+    if (!batches.has(group)) batches.set(group, { tiers: [], metal: [], s });
+    const { tiers, metal } = batches.get(group);
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const sit = [], stand = [], rows = [];
     const roofed = s.rows > 3 && rand() < 0.7, standing = !roofed && rand() < 0.4;
     const part = (list, deep, along, y, sx, sy, sz) => { const [x, z] = s.at(deep, along); list.push({ x, y, z, s: [sx, sy, sz], yaw: s.heading }); };
     for (let row = 0; row < s.rows; row++) {
-      const y = s.top + row * 0.55, deep = row * 1.2 + 0.6;
-      part(tiers, deep, 0, (s.low + y) / 2, s.length, y - s.low, 1.2);
+      const y = s.top + row * 0.55 * k, deep = row * 1.2 + 0.6;
+      part(tiers, deep, 0, (s.low + y) / 2, s.length, y - s.low, 1.2 * k);
       for (let w = -s.length / 2 + 0.5; w < s.length / 2 - 0.3; w += 0.62 + rand() * 0.3) {
         if (rand() > s.fill || (s.length > 30 && Math.abs(w) < 0.8)) continue; // centre aisle
         const [px, pz] = s.at(deep + (rand() - 0.5) * 0.25, w), up = standing || rand() < 0.2;
@@ -109,7 +121,7 @@ export function buildCrowd(scene, route, host = route.country) {
         const [x, z] = s.at(deep, -s.length / 2 + ((n + 0.5) * s.length) / parts), shade = 0.75 + rand() * 0.4;
         rows.push([x, y + 0.65, z, s.heading + (rand() < 0.5 ? Math.PI : 0), shade, shade, shade, 1, s.length / parts / 8]);
       }
-      if (row === s.rows - 1 || rand() < 0.25) for (let n = 0; n < 2; n++) {
+      if ((row === s.rows - 1 || rand() < 0.25) && !s.item) for (let n = 0; n < 2; n++) {
         const key = rand() < 0.45 ? teams[Math.floor(rand() * teams.length)] : COUNTRIES[host] && rand() < 0.65 ? host : nations[Math.floor(rand() * nations.length)];
         const def = TEAMS[key] || COUNTRIES[key], [fx, fz] = s.at(deep + 0.3, (rand() - 0.5) * (s.length - 3)), half = def.ratio / 2;
         if (!flagSpots.has(key)) flagSpots.set(key, []);
@@ -117,13 +129,13 @@ export function buildCrowd(scene, route, host = route.country) {
         metal.push({ x: fx + Math.cos(s.heading) * half, z: fz - Math.sin(s.heading) * half, y: y + 1.45, s: [0.05, 1.95, 0.05], yaw: 0 });
       }
     }
-    const depth = s.rows * 1.2;
+    const depth = s.rows * 1.2 * k;
     part(metal, -0.2, 0, s.top + 0.75, s.length, 0.07, 0.07); // front rail
     for (let w = -s.length / 2; w <= s.length / 2; w += s.length / 8) part(metal, -0.2, w, s.top + 0.3, 0.07, 0.95, 0.07);
     if (roofed) {
       const roof = s.top + s.rows * 0.55 + 2.8;
-      part(metal, depth / 2, 0, roof, s.length + 1, 0.18, depth + 1);
-      for (let w = -s.length / 2; w <= s.length / 2; w += s.length / 3) part(metal, depth + 0.1, w, (s.low + roof) / 2, 0.25, roof - s.low, 0.25);
+      part(metal, s.rows * 0.6, 0, roof, s.length + 1, 0.18, depth + 1);
+      for (let w = -s.length / 2; w <= s.length / 2; w += s.length / 3) part(metal, s.rows * 1.2 + 0.1, w, (s.low + roof) / 2, 0.25, roof - s.low, 0.25);
     }
     const heads = (list) => list.map((p) => [...p.slice(0, 4), ...SKIN[Math.floor(rand() * SKIN.length)], p[7]]); // same order as the bodies
     const shuffle = (list) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; };
@@ -134,15 +146,21 @@ export function buildCrowd(scene, route, host = route.country) {
     const mid = [...set('mid', shirt, all), ...set('head', skin, heads(all))];
     const plane = B.MeshBuilder.CreatePlane('crowd', { width: 8, height: 1.3 }, scene);
     const far = [instances(plane, picture, rows)];
-    return { x: s.x, z: s.z, y: s.top, lods: [near, mid, far], size: all.length };
+    return { x: s.x, z: s.z, y: s.top, item: s.item, lods: [near, mid, far], size: all.length };
   });
-  for (const [list, material] of [[tiers, concrete], [metal, steel]]) {
+  const parts = [...batches.values()].flatMap(({ tiers, metal, s }) => {
+    let stone = concrete;
+    if (s.color) { stone = mat(false, false); stone.albedoColor = B.Color3.FromHexString(s.color).toLinearSpace(); }
+    return [[tiers, stone, s], [metal, steel, s]];
+  });
+  for (const [list, material, s] of parts) {
     if (!list.length) continue;
     const mesh = box(1, 1, 1), matrix = new Float32Array(list.length * 16);
     list.forEach((p, i) => B.Matrix.Compose(new B.Vector3(...p.s), B.Quaternion.RotationAxis(B.Vector3.Up(), p.yaw), new B.Vector3(p.x, p.y, p.z)).copyToArray(matrix, i * 16));
     mesh.material = material;
     mesh.thinInstanceSetBuffer('matrix', matrix, 16, true);
     mesh.thinInstanceRefreshBoundingInfo(false);
+    limit([mesh], s.item);
   }
   for (const [key, spots] of flagSpots) {
     const def = TEAMS[key] || COUNTRIES[key], W = Math.round(160 * def.ratio);
@@ -155,13 +173,17 @@ export function buildCrowd(scene, route, host = route.country) {
     plane.rotation.x = -Math.PI / 2; plane.bakeCurrentTransformIntoVertices();
     instances(plane, m, spots).onDisposeObservable.add(() => m.dispose(false, true));
   }
-  return { blocks: (x, z) => plans.some((s) => Math.hypot(x - s.x, z - s.z) < s.length / 2 + s.rows * 1.2 + 3) };
+  // Scenery keeps clear of stands, including covered stands you added (originals keep their old rule).
+  const added = (route.stands || []).filter((c) => c.model === 'pavilion' && c.enabled && !c.auto);
+  return { blocks: (x, z) => plans.some((s) => Math.hypot(x - s.x, z - s.z) < s.length / 2 + s.rows * 1.2 * (s.k || 1) + 3)
+    || added.some((c) => Math.hypot(x - c.position[0], z - c.position[2]) < model3.span(c) / 2 + model3.depth(c) + 3) };
 }
 
 let wait = 0, rank = null, spike = 0, target = 0.25, boost = 0, emitters = [];
 // Returns the three nearest stands for audio. Camera position drives detail.
 export function updateCrowd(dt, quality, race, me, eye) {
   const q = quality in Q ? Q[quality] : Q.medium;
+  cull(eye);
   mood.time = (performance.now() / 1000) % 3600;
   mood.x = me.x; mood.z = me.z; mood.anim = q ? q[4] : 0;
   spike -= dt;
@@ -184,7 +206,7 @@ export function updateCrowd(dt, quality, race, me, eye) {
       if (s.lods[2][0].isDisposed()) continue;
       const d = Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z);
       // 15% hysteresis stops a stand flickering between two levels.
-      let level = !q || d > q[3] ? 3 : d < q[1] ? 0 : d < q[2] ? 1 : 2;
+      let level = !q || d > q[3] || (s.item && !shown(s.item, eye)) ? 3 : d < q[1] ? 0 : d < q[2] ? 1 : 2;
       if (s.level !== undefined && level > s.level && s.level < 3 && d < q?.[s.level + 1] * 1.15) level = s.level;
       s.level = level;
       s.lods.forEach((meshes, i) => meshes.forEach((m) => m.setEnabled(i === level)));

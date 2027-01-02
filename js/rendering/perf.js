@@ -1,8 +1,7 @@
 // Adaptive resolution, plus a measurement overlay (press F3).
-import { QUALITY } from '../config/quality.js';
 const B = window.BABYLON;
 
-export function createPerf(engine, scene, preset) {
+export function createPerf(engine, scene, preset, ratio) {
   const sm = new B.SceneInstrumentation(scene), em = new B.EngineInstrumentation(engine);
   sm.captureFrameTime = sm.captureRenderTime = em.captureGPUFrameTime = true;
   const box = document.body.appendChild(document.createElement('pre'));
@@ -24,7 +23,7 @@ export function createPerf(engine, scene, preset) {
     else if (avg > 20) { scale = Math.max(0.6, scale - 0.1); good = 0; }
     else if (avg < 17.5) { if (++good >= 4) { scale = Math.min(1, scale + 0.05); good = 0; } }
     else good = 0;
-    if (scale !== before || changed) pending = (1 / (Math.min(devicePixelRatio || 1, QUALITY[name].pixelRatio) * scale));
+    if (scale !== before || changed) pending = (1 / (Math.min(devicePixelRatio || 1, ratio()) * scale));
     if (!box.hidden) {
       const gpu = em.gpuFrameTimeCounter.lastSecAverage;
       box.textContent = [`FPS ${(1000 / avg).toFixed(1)}  frame ${avg.toFixed(1)} ms`,

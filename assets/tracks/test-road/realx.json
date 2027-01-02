@@ -1,0 +1,11 @@
+{
+  "circuit": "test-road",
+  "asphalt": {
+    "rubber": {
+      "enabled": false
+    },
+    "brakingMarks": {
+      "enabled": false
+    }
+  }
+}

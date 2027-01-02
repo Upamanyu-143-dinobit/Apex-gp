@@ -16,7 +16,7 @@ function show() {
   if (el.hidden || el.classList.contains('out')) shownAt = performance.now();
   el.hidden = false; el.classList.remove('out');
   if (!blocked.length) {
-    blocked = [...document.body.children].filter((n) => n !== el && !n.inert && n.tagName !== 'SCRIPT');
+    blocked = [...document.body.children].filter((n) => n !== el && n.id !== 'splash' && !n.inert && n.tagName !== 'SCRIPT');
     blocked.forEach((n) => { n.inert = true; });
     dispatchEvent(new Event('blur')); // release held driving controls
   }

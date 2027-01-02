@@ -1,6 +1,8 @@
 import { loadJson, loadModel } from './loader.js';
 import { buildCircuit } from '../scene/circuit.js';
 import { createRoad } from '../scene/road.js';
+import { loadConfig, apply } from '../track/config.js';
+import { attach } from '../track/stands.js';
 
 export function createTrackManager(scene, onLoaded) {
   let unload = () => {};
@@ -22,7 +24,9 @@ export function createTrackManager(scene, onLoaded) {
     async load(id, given) {
       const mine = ++token;
       const folder = `assets/tracks/${id}/`;
-      const def = given || await loadJson(`${folder}track.json`, { id: 'test-road', name: 'Dusk test road' });
+      const base = given || await loadJson(`${folder}track.json`, { id: 'test-road', name: 'Dusk test road' });
+      // An editor draft already carries its unsaved DRS and grandstands.
+      const def = given?.draft ? given : await attach(apply(base, await loadConfig(id)));
       const container = await loadModel(folder, def.model, scene);
       if (mine !== token) { container?.dispose(); return; }
       unload();

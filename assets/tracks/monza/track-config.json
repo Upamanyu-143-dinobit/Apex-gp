@@ -1,0 +1,1536 @@
+{
+  "version": 1,
+  "track": "monza",
+  "drs": {
+    "zones": [
+      {
+        "name": "DRS 1",
+        "enabled": true,
+        "detect": 0.8940949254425836,
+        "start": 0.9125894790261903,
+        "end": 0.0798933341939266
+      },
+      {
+        "name": "DRS 2",
+        "enabled": true,
+        "detect": 0.666726109635027,
+        "start": 0.6852206632186337,
+        "end": 0.8197957762556682
+      },
+      {
+        "name": "DRS 3",
+        "enabled": true,
+        "detect": 0.5100907521482804,
+        "start": 0.528585305731887,
+        "end": 0.6109753617753276
+      }
+    ]
+  },
+  "grandstands": {
+    "items": [
+      {
+        "id": "crowd-1",
+        "model": "tiered",
+        "position": [
+          -39.124,
+          1.503,
+          -464.564
+        ],
+        "rotation": 23.885,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.461,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 297640,
+        "mirror": true
+      },
+      {
+        "id": "crowd-2",
+        "model": "tiered",
+        "position": [
+          -133.463,
+          1.434,
+          -422.829
+        ],
+        "rotation": 23.924,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.518,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 937262,
+        "mirror": true
+      },
+      {
+        "id": "crowd-3",
+        "model": "tiered",
+        "position": [
+          -206.46,
+          1.309,
+          -335.499
+        ],
+        "rotation": 204.14,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.692,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 877853,
+        "mirror": false
+      },
+      {
+        "id": "crowd-4",
+        "model": "tiered",
+        "position": [
+          -316.482,
+          1.122,
+          -343.776
+        ],
+        "rotation": 22.194,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 273491,
+        "mirror": true
+      },
+      {
+        "id": "crowd-5",
+        "model": "tiered",
+        "position": [
+          -307.257,
+          1.006,
+          -261.56
+        ],
+        "rotation": 237.751,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.604,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 421444,
+        "mirror": false
+      },
+      {
+        "id": "crowd-6",
+        "model": "tiered",
+        "position": [
+          -417.13,
+          0.759,
+          -288.575
+        ],
+        "rotation": 7.634,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 908970,
+        "mirror": true
+      },
+      {
+        "id": "crowd-7",
+        "model": "tiered",
+        "position": [
+          -520.798,
+          0.568,
+          -252.673
+        ],
+        "rotation": 22.333,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.546,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 344123,
+        "mirror": true
+      },
+      {
+        "id": "crowd-8",
+        "model": "tiered",
+        "position": [
+          -583.968,
+          0.347,
+          -160.764
+        ],
+        "rotation": 221.025,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.77,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 514855,
+        "mirror": false
+      },
+      {
+        "id": "crowd-9",
+        "model": "tiered",
+        "position": [
+          -682.131,
+          0.092,
+          -108.031
+        ],
+        "rotation": 66.773,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.562,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 283595,
+        "mirror": true
+      },
+      {
+        "id": "crowd-10",
+        "model": "tiered",
+        "position": [
+          -705.12,
+          -0.127,
+          2.002
+        ],
+        "rotation": 88.655,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.57,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 332572,
+        "mirror": true
+      },
+      {
+        "id": "crowd-11",
+        "model": "tiered",
+        "position": [
+          -641.886,
+          -0.266,
+          95.893
+        ],
+        "rotation": 283.603,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.646,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 233231,
+        "mirror": false
+      },
+      {
+        "id": "crowd-12",
+        "model": "tiered",
+        "position": [
+          -617.054,
+          -0.37,
+          195.351
+        ],
+        "rotation": 284.823,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.583,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 863012,
+        "mirror": false
+      },
+      {
+        "id": "crowd-13",
+        "model": "tiered",
+        "position": [
+          -589.365,
+          -0.424,
+          292.334
+        ],
+        "rotation": 287.021,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.654,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 516244,
+        "mirror": false
+      },
+      {
+        "id": "crowd-14",
+        "model": "tiered",
+        "position": [
+          -574.027,
+          -0.382,
+          349.471
+        ],
+        "rotation": 279.69,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.676,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 939573,
+        "mirror": false
+      },
+      {
+        "id": "crowd-15",
+        "model": "tiered",
+        "position": [
+          -642.912,
+          -0.278,
+          402.165
+        ],
+        "rotation": 88.966,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 708232,
+        "mirror": true
+      },
+      {
+        "id": "crowd-16",
+        "model": "tiered",
+        "position": [
+          -637.057,
+          0.015,
+          505.853
+        ],
+        "rotation": 90.64,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.635,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 350588,
+        "mirror": true
+      },
+      {
+        "id": "crowd-17",
+        "model": "tiered",
+        "position": [
+          -636.503,
+          0.434,
+          608.44
+        ],
+        "rotation": 92.625,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.557,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 794722,
+        "mirror": true
+      },
+      {
+        "id": "crowd-18",
+        "model": "tiered",
+        "position": [
+          -607.141,
+          0.709,
+          679.407
+        ],
+        "rotation": 140.225,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.444,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 819188,
+        "mirror": true
+      },
+      {
+        "id": "crowd-19",
+        "model": "tiered",
+        "position": [
+          -489.47,
+          1.324,
+          686.254
+        ],
+        "rotation": 194.265,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.563,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 153572,
+        "mirror": true
+      },
+      {
+        "id": "crowd-20",
+        "model": "tiered",
+        "position": [
+          -390.205,
+          1.889,
+          662.583
+        ],
+        "rotation": 192.463,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.798,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 220006,
+        "mirror": true
+      },
+      {
+        "id": "crowd-21",
+        "model": "tiered",
+        "position": [
+          -325.687,
+          2.164,
+          616.179
+        ],
+        "rotation": 257.832,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.458,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 457107,
+        "mirror": true
+      },
+      {
+        "id": "crowd-22",
+        "model": "tiered",
+        "position": [
+          -358.134,
+          2.644,
+          507.75
+        ],
+        "rotation": 80.956,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.455,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 921871,
+        "mirror": false
+      },
+      {
+        "id": "crowd-23",
+        "model": "tiered",
+        "position": [
+          -341.618,
+          3.106,
+          406.668
+        ],
+        "rotation": 80.588,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.756,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 885221,
+        "mirror": false
+      },
+      {
+        "id": "crowd-24",
+        "model": "tiered",
+        "position": [
+          -317.504,
+          3.475,
+          304.017
+        ],
+        "rotation": 71.619,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.704,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 275422,
+        "mirror": false
+      },
+      {
+        "id": "crowd-25",
+        "model": "tiered",
+        "position": [
+          -234.924,
+          3.591,
+          227.004
+        ],
+        "rotation": 247.756,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.499,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 76040,
+        "mirror": true
+      },
+      {
+        "id": "crowd-26",
+        "model": "tiered",
+        "position": [
+          -195.476,
+          3.586,
+          131.263
+        ],
+        "rotation": 247.271,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.647,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 231377,
+        "mirror": true
+      },
+      {
+        "id": "crowd-27",
+        "model": "tiered",
+        "position": [
+          -202.064,
+          3.452,
+          16.407
+        ],
+        "rotation": 67.925,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.596,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 687526,
+        "mirror": false
+      },
+      {
+        "id": "crowd-28",
+        "model": "tiered",
+        "position": [
+          -117.118,
+          3.2,
+          -60.019
+        ],
+        "rotation": 248.598,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.753,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 235163,
+        "mirror": true
+      },
+      {
+        "id": "crowd-29",
+        "model": "tiered",
+        "position": [
+          -141.844,
+          3.001,
+          -132.743
+        ],
+        "rotation": 63.098,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 894278,
+        "mirror": false
+      },
+      {
+        "id": "crowd-30",
+        "model": "tiered",
+        "position": [
+          -64.698,
+          2.81,
+          -123.722
+        ],
+        "rotation": 195.766,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 489261,
+        "mirror": true
+      },
+      {
+        "id": "crowd-31",
+        "model": "tiered",
+        "position": [
+          -5.058,
+          2.527,
+          -169.107
+        ],
+        "rotation": 240.602,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 912991,
+        "mirror": true
+      },
+      {
+        "id": "crowd-32",
+        "model": "tiered",
+        "position": [
+          -14.129,
+          2.3,
+          -249.308
+        ],
+        "rotation": 34.794,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.769,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 20998,
+        "mirror": false
+      },
+      {
+        "id": "crowd-33",
+        "model": "tiered",
+        "position": [
+          79.021,
+          1.879,
+          -295.533
+        ],
+        "rotation": 25.525,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.475,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 968738,
+        "mirror": false
+      },
+      {
+        "id": "crowd-34",
+        "model": "tiered",
+        "position": [
+          171.801,
+          1.486,
+          -339.253
+        ],
+        "rotation": 25.086,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.672,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 266272,
+        "mirror": false
+      },
+      {
+        "id": "crowd-35",
+        "model": "tiered",
+        "position": [
+          286.709,
+          1.171,
+          -337.498
+        ],
+        "rotation": 204.903,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.484,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 564411,
+        "mirror": true
+      },
+      {
+        "id": "crowd-36",
+        "model": "tiered",
+        "position": [
+          380.413,
+          0.836,
+          -381.074
+        ],
+        "rotation": 204.943,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.708,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 700703,
+        "mirror": true
+      },
+      {
+        "id": "crowd-37",
+        "model": "tiered",
+        "position": [
+          453.152,
+          0.629,
+          -470.04
+        ],
+        "rotation": 24.936,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.599,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 32732,
+        "mirror": false
+      },
+      {
+        "id": "crowd-38",
+        "model": "tiered",
+        "position": [
+          566.16,
+          0.621,
+          -467.357
+        ],
+        "rotation": 204.665,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.768,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 130761,
+        "mirror": true
+      },
+      {
+        "id": "crowd-39",
+        "model": "tiered",
+        "position": [
+          658.265,
+          0.702,
+          -510.615
+        ],
+        "rotation": 205.658,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.757,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 37061,
+        "mirror": true
+      },
+      {
+        "id": "crowd-40",
+        "model": "tiered",
+        "position": [
+          704.457,
+          0.7,
+          -575.32
+        ],
+        "rotation": 261.998,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.745,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 992739,
+        "mirror": true
+      },
+      {
+        "id": "crowd-41",
+        "model": "tiered",
+        "position": [
+          682.777,
+          0.806,
+          -646.219
+        ],
+        "rotation": 308.809,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.706,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 419602,
+        "mirror": true
+      },
+      {
+        "id": "crowd-42",
+        "model": "tiered",
+        "position": [
+          626.234,
+          0.906,
+          -687.732
+        ],
+        "rotation": 338.325,
+        "scale": 1,
+        "length": 36,
+        "rows": 6,
+        "density": 0.9,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 727666,
+        "mirror": true
+      },
+      {
+        "id": "crowd-43",
+        "model": "tiered",
+        "position": [
+          522.612,
+          1.072,
+          -645.003
+        ],
+        "rotation": 193.031,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.559,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 234748,
+        "mirror": false
+      },
+      {
+        "id": "crowd-44",
+        "model": "tiered",
+        "position": [
+          411.325,
+          1.254,
+          -663.676
+        ],
+        "rotation": 17.555,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.755,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 558777,
+        "mirror": true
+      },
+      {
+        "id": "crowd-45",
+        "model": "tiered",
+        "position": [
+          312.915,
+          1.396,
+          -626.969
+        ],
+        "rotation": 23.983,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.649,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 734893,
+        "mirror": true
+      },
+      {
+        "id": "crowd-46",
+        "model": "tiered",
+        "position": [
+          218.084,
+          1.548,
+          -583.344
+        ],
+        "rotation": 24.868,
+        "scale": 1,
+        "length": 20,
+        "rows": 3,
+        "density": 0.69,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 422753,
+        "mirror": true
+      },
+      {
+        "id": "main",
+        "model": "pavilion",
+        "position": [
+          81.492,
+          3,
+          -514.734
+        ],
+        "rotation": 25.029,
+        "scale": 1,
+        "length": 60,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "default",
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "main"
+      },
+      {
+        "id": "corner-1",
+        "model": "pavilion",
+        "position": [
+          -308.948,
+          2.1,
+          -262.627
+        ],
+        "rotation": 237.751,
+        "scale": 1,
+        "length": 40,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "performance",
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "corner"
+      },
+      {
+        "id": "corner-2",
+        "model": "pavilion",
+        "position": [
+          -575.822,
+          0.785,
+          380.329
+        ],
+        "rotation": 253.311,
+        "scale": 1,
+        "length": 40,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "corner"
+      },
+      {
+        "id": "corner-3",
+        "model": "pavilion",
+        "position": [
+          -340.432,
+          2.105,
+          -327.374
+        ],
+        "rotation": 44.068,
+        "scale": 1,
+        "length": 40,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "high",
+          "ultra"
+        ],
+        "engines": [
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "corner"
+      },
+      {
+        "id": "corner-4",
+        "model": "pavilion",
+        "position": [
+          -335.03,
+          3.2,
+          633.492
+        ],
+        "rotation": 234.696,
+        "scale": 1,
+        "length": 40,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "ultra"
+        ],
+        "engines": [
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "corner"
+      },
+      {
+        "id": "corner-5",
+        "model": "pavilion",
+        "position": [
+          -119.245,
+          4.005,
+          -157.343
+        ],
+        "rotation": 33.729,
+        "scale": 1,
+        "length": 40,
+        "rows": 4,
+        "density": 0.82,
+        "enabled": true,
+        "visibility": 0,
+        "quality": [
+          "ultra"
+        ],
+        "engines": [
+          "realx"
+        ],
+        "color": "",
+        "roofColor": "",
+        "seed": 1,
+        "mirror": false,
+        "auto": "corner"
+      }
+    ]
+  }
+}

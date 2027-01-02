@@ -1,6 +1,6 @@
 import { config } from '../damage/model.js';
+import { createCarStatus } from './carStatus.js';
 const GEARS = [60, 105, 150, 200, 245]; // km/h shift points (display only)
-const SHORT = { frontWing: 'Front wing', rearWing: 'Rear wing', suspension: 'Suspension', wheels: 'Wheels', steering: 'Steering', chassis: 'Chassis' };
 
 // Simple automatic gearbox shared by the HUD and the engine sound.
 export function gearState(kmh) {
@@ -11,9 +11,10 @@ export function gearState(kmh) {
   return { gear, revs, rpm: 4000 + revs * 8000 };
 }
 
-export function createHud(damage) {
+export function createHud(damage, tyre = () => '') {
   const $ = (id) => document.getElementById(id);
   const cache = new Map();
+  const status = createCarStatus($('dmg'));
   const put = (key, value, write) => { if (cache.get(key) !== value) { cache.set(key, value); write(value); } };
   const text = (id, value) => put(id, value, (v) => { $(id).textContent = v; });
   const lights = Array.from({ length: 10 }, () => $('shift').appendChild(document.createElement('i')));
@@ -56,14 +57,6 @@ export function createHud(damage) {
       });
     });
 
-    const on = config.vehicleDamageEnabled, parts = damage().model.parts;
-    put('dmg', `${on}${Object.values(parts)}`, () => {
-      if (!on) { $('dmg').innerHTML = '<b>Damage OFF</b>'; return; }
-      const total = Object.values(parts).reduce((a, b) => a + b, 0) / 6;
-      $('dmg').innerHTML = `<b>${total ? `Damage ${Math.round(total * 100)}%` : 'Damage ON · car OK'}</b>` + Object.entries(SHORT).map(([k, name]) => {
-        const v = parts[k];
-        return `<span class="${v >= 0.6 ? 'bad' : v > 0 ? 'warn' : ''}">${name} ${Math.round((1 - v) * 100)}%</span>`;
-      }).join('');
-    });
+    status(damage().model.parts, config.vehicleDamageEnabled, tyre());
   };
 }

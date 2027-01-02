@@ -20,11 +20,14 @@ function strip(scene, name, width, x, z, length, y, material) {
   return mesh;
 }
 
-export function createRoad(scene, { width = 14, length = 1600 } = {}) {
+export function createRoad(scene, { width = 14, length = 1600, id = 'test-road' } = {}) {
   const half = width / 2, end = length / 2;
   const asphalt = new B.PBRMaterial('road', scene);
   surface(asphalt, 'asphalt', 4, length / 4);
-  strip(scene, 'road', width, 0, 0, length, 0, asphalt);
+  const roadMesh = strip(scene, 'road', width, 0, 0, length, 0, asphalt);
+  // AA RealX surface interface: lap samples plus how the mesh UVs map to 4 m texture tiles.
+  const samples = Array.from({ length: Math.ceil(length / 4) }, (_, i) => ({ s: i * 4, curve: 0 }));
+  roadMesh.metadata = { rxId: id, rxRoad: { samples, length, half, tile: [width / 4, length / 4] } };
 
   const verge = surface(pbr(scene, 'verge', '#2c3324', 1), 'grass', 400);
   new GroundNoise(verge);

@@ -1,0 +1,20 @@
+{
+  "circuit": "monaco",
+  "kerbs": {
+    "default": {
+      "primaryColor": "#D71920",
+      "secondaryColor": "#FFFFFF",
+      "pattern": "alternating",
+      "stripeLength": 4,
+      "roughness": 0.82,
+      "paintWear": 0.18,
+      "stripeSpacing": 0,
+      "stripeWidth": 1,
+      "scuffColor": "#1E1C1A",
+      "bumpStrength": 0.5,
+      "environmentIntensity": 0.7
+    },
+    "sections": {}
+  },
+  "asphalt": {}
+}

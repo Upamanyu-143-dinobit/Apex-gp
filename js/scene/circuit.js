@@ -16,6 +16,7 @@ export function material(scene, hex, roughness = 0.8, metallic = 0) {
 export function buildCircuit(scene, def) {
   const route = createRoute(def);
   const { samples } = route;
+  route.stands = def.grandstands?.items; // undefined = automatic placement
 
   // A band between two edges. Each edge is (sample) => [sideOffset, height].
   function ribbon(a, b, mat, keep = () => true, flat = true) {
@@ -30,7 +31,7 @@ export function buildCircuit(scene, def) {
           positions.push(r.x + r.nx * off, r.y - Math.max(-r.half - 1.2, Math.min(r.half + 1.2, off)) * r.bank + y, r.z + r.nz * off);
           if (flat) normals.push(r.nx * r.bank - r.tx * r.grade, 1, r.nz * r.bank - r.tz * r.grade);
           else normals.push(-r.nx * Math.sign(off), 0, -r.nz * Math.sign(off));
-          uvs.push(a(r)[1] === b(r)[1] ? off / 4 : y, s / 4); // walls map height
+          uvs.push(flat ? off / 4 : y, s / 4); // walls map height
         }
       }
       indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
@@ -47,6 +48,7 @@ export function buildCircuit(scene, def) {
   asphalt.name = 'road';
   for (const t of [asphalt.albedoTexture, asphalt.bumpTexture]) t.uScale = t.vScale = 1;
   const white = material(scene, '#cfcdc4', 0.72), red = material(scene, '#9c2c23', 0.72);
+  white.name = 'trackPaint'; red.name = 'kerbRed';
   white.metadata = red.metadata = { decal: true }; // lines and kerbs win the depth test
   const gravel = material(scene, '#a8936c', 1), rail = material(scene, '#9ea3a6', 0.55, 1);
   const concrete = material(scene, '#b4b0a8', 0.9);
@@ -75,9 +77,11 @@ export function buildCircuit(scene, def) {
   surface(gravel, 'gravel', 1);
   surface(concrete, 'concrete', 1);
   surface(rail, 'metal', 1);
-  ribbon(edge(-1, 0, 0.02), edge(1, 0, 0.02), asphalt);
+  const roadMesh = ribbon(edge(-1, 0, 0.02), edge(1, 0, 0.02), asphalt);
+  roadMesh.metadata = { rxRoad: route, rxId: def.id }; // AA RealX loads this circuit's config
   const rubber = material(scene, '#0c0c0d', 0.8);
   rubber.alpha = 0.22;
+  rubber.name = 'trackRubber';
   const line = (d) => (r) => [Math.max(-0.55, Math.min(0.55, (r.curve || 0) * 40)) * r.half + d, 0.033];
   for (const d of [-0.8, 0.8]) ribbon(line(d - 0.3), line(d + 0.3), rubber); // tyre rubber on the racing line
   const m = route.margin;
@@ -86,9 +90,8 @@ export function buildCircuit(scene, def) {
     ribbon(at(-0.55, 0.03), at(-0.3, 0.03), white);
     for (const [mat, odd] of [[red, true], [white, false]]) { // raised kerb profile
       const keep = (p) => corner(p) && !!stripe(p) === odd;
-      ribbon(at(0, 0.03), at(0.35, 0.09), mat, keep);
-      ribbon(at(0.35, 0.09), at(0.85, 0.085), mat, keep);
-      ribbon(at(0.85, 0.085), at(1.25, 0.025), mat, keep);
+      for (const k of [ribbon(at(0, 0.03), at(0.35, 0.09), mat, keep), ribbon(at(0.35, 0.09), at(0.85, 0.085), mat, keep),
+        ribbon(at(0.85, 0.085), at(1.25, 0.025), mat, keep)]) k.metadata = { rxKerb: true };
     }
     ribbon(at(1.2, 0.02), at(m - 1, 0.02), gravel, (p) => corner(p) && Math.sign(p.curve) === -side);
     for (const y of [0.3, 0.68]) { // two corrugated guardrail beams

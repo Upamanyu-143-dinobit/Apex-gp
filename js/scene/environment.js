@@ -117,20 +117,53 @@ export function createEnvironment(scene) {
   loadHdrIfPresent(scene, material);
 
   let current = 'dusk';
+  // AA RealX: photographed HDR skies (assets/sky). The generated textures stay alive underneath.
+  let generated = { env: scene.environmentTexture, sky: material.reflectionTexture };
+  let hdr = null, wanted = null;
+  const SUN_AT = {'dusk': 0.62, 'day': 0.626}; // sun azimuth inside each panorama
+  function drop() {
+    if (!hdr) return;
+    scene.environmentTexture = generated.env;
+    material.reflectionTexture = generated.sky;
+    hdr.env.dispose(); hdr.sky.dispose();
+    hdr = null;
+  }
+  function useHdr(size, onFail) { // size 0 turns it off
+    wanted = size ? { size, onFail } : null;
+    drop();
+    if (!size) return;
+    const url = `assets/sky/${current}.hdr`;
+    const turn = SUN_AT[current] - Math.atan2(SUN_DIRECTION.z, SUN_DIRECTION.x);
+    let left = 2;
+    const next = hdr = {};
+    const loaded = () => {
+      if (--left || next !== hdr) return;
+      scene.environmentTexture = next.env;
+      material.reflectionTexture = next.sky;
+    };
+    const failed = () => { if (next !== hdr) return; drop(); onFail?.(); };
+    next.env = new B.HDRCubeTexture(url, scene, 128, false, true, false, true, loaded, failed);
+    next.sky = new B.HDRCubeTexture(url, scene, size, false, false, true, false, loaded, failed);
+    next.sky.coordinatesMode = B.Texture.SKYBOX_MODE;
+    next.env.rotationY = next.sky.rotationY = turn;
+  }
   function setSky(name) {
     if (name === current || !SKIES[name]) return;
     current = name;
+    drop();
     palette = SKIES[name];
     SUN_DIRECTION.set(...palette.sun).normalize(); // sky disc and light stay aligned
     sun.direction = SUN_DIRECTION.scale(-1);
     sun.diffuse = new B.Color3(...palette.light);
     scene.fogColor = new B.Color3(...palette.fog);
     const next = makeSkyFaces();
-    scene.environmentTexture.dispose();
-    material.reflectionTexture.dispose();
+    generated.env.dispose();
+    generated.sky.dispose();
     scene.environmentTexture = makeSkyTexture(scene, next);
     material.reflectionTexture = makeSkyTexture(scene, next);
     material.reflectionTexture.coordinatesMode = B.Texture.SKYBOX_MODE;
+    generated = { env: scene.environmentTexture, sky: material.reflectionTexture };
+    if (wanted) useHdr(wanted.size, wanted.onFail);
   }
-  return { sun, setSky };
+  return { sun, setSky, useHdr };
 }

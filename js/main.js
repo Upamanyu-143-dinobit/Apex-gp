@@ -24,6 +24,7 @@ import { createMenu } from './ui/menu.js';
 import { createLapTimer } from './track/lapTimer.js';
 import { createCarManager } from './assets/carManager.js';
 import { createTrackManager } from './assets/trackManager.js';
+import { keepSharp } from './rendering/speedBlur.js';
 import { createRendering } from './rendering/pipeline.js';
 import { SUN_DIRECTION } from './scene/environment.js';
 import { createController } from './vehicle/controller.js';
@@ -53,7 +54,7 @@ function start() {
   camera.pinchDeltaPercentage = 0.01;
   camera.minZ = 0.2; // better depth precision, less flicker
 
-  const { sun, setSky } = createEnvironment(scene);
+  const { sun, setSky, useHdr } = createEnvironment(scene);
   let laps = null, progress = null;
   let resetLaps = () => {};
   let trackSelect = null, stageTrack = null;
@@ -61,12 +62,20 @@ function start() {
   const casters = [];
   let weather = null; // created below; grading only reads it
   const atmosphere = createAtmosphere(scene, camera, car);
-  const applyQuality = createRendering(engine, scene, camera, sun, casters, atmosphere, createGrading(scene, camera, () => weather));
+  const applyQuality = createRendering(engine, scene, camera, sun, casters, atmosphere, createGrading(scene, camera, () => weather), useHdr);
 
   const select = document.getElementById('quality');
   select.value = defaultQuality();
   select.addEventListener('change', () => applyQuality(select.value));
   applyQuality(select.value);
+  for (const id of ['gfxEngine', 'rxQuality', 'rxBlur']) document.getElementById(id).addEventListener('change', () => applyQuality(select.value));
+  for (const b of document.querySelectorAll('[data-gfx]')) b.addEventListener('click', () => {
+    const box = document.getElementById('gfxEngine');
+    if (box.value === b.dataset.gfx) return;
+    box.value = b.dataset.gfx;
+    document.getElementById('rxNote').textContent = '';
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   const slider = (id, set) => {
     const input = document.getElementById(id);
@@ -87,9 +96,11 @@ function start() {
     drs: () => hybrid.drs(),
   });
   const damage = createDamageManager(car, controller);
-  const hud = createHud(() => damage);
+  const hud = createHud(() => damage, () => weather?.model.tyre);
   const hybrid = createHybridManager(controller);
   const race = createRaceManager(scene, controller, hybrid);
+  // The first entry is the player's car.
+  keepSharp(() => [car.root, ...race.models.map((m) => m.root), race.safetyRoot]);
   const picker = document.getElementById('view');
   cameras.views.forEach((v) => picker.add(new Option(v.label, v.id)));
   picker.addEventListener('change', () => { cameras.set(picker.value); picker.blur(); });
@@ -99,8 +110,8 @@ function start() {
 
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-    lod(dt, select.value);
-    reflect(dt, select.value);
+    lod(dt, applyQuality.detail());
+    reflect(dt, applyQuality.detail());
     atmosphere.update(dt, weather, race.models);
     const crowd = updateCrowd(dt, document.getElementById('crowdQ').value, race.core, controller.state, camera.globalPosition);
     if (!menu.active && !replay.active && !loading.busy && race.pending) {
@@ -220,7 +231,7 @@ function start() {
   let replaying = false;
   document.addEventListener('change', (e) => {
     const el = e.target;
-    if (replaying || !(el.id === 'quality' || (el.id === 'vegQ' && el.value === 'hd'))) return;
+    if (replaying || !(['quality', 'gfxEngine', 'rxQuality'].includes(el.id) || (el.id === 'vegQ' && el.value === 'hd'))) return;
     e.stopImmediatePropagation();
     loading.run(el.id === 'vegQ' ? 'Growing detailed vegetation' : 'Applying graphics settings', () => {
       replaying = true;
@@ -269,7 +280,7 @@ function start() {
 
   const fps = document.getElementById('fps');
   setInterval(() => { fps.value = `${engine.getFps().toFixed(0)} fps`; }, 500);
-  const perf = createPerf(engine, scene, () => select.value);
+  const perf = createPerf(engine, scene, () => (select.disabled ? `rx-${applyQuality.detail()}` : select.value), () => applyQuality.settings().pixelRatio);
   const diag = createDiagnostics(engine, () => applyQuality.refresh());
   engine.runRenderLoop(() => {
     if (diag.lost) return; // game state is untouched while the GPU context is gone

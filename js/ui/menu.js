@@ -3,7 +3,7 @@ import { loadJson } from '../assets/loader.js';
 import { createWizard } from './wizard.js';
 import { createSettings } from './settings.js';
 
-const SAVED = ['ogModel', 'autoRes', 'vegQ', 'crowdQ', 'car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'damageOn', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
+const SAVED = ['rxQuality', 'rxBlur', 'gfxEngine', 'ogModel', 'autoRes', 'vegQ', 'crowdQ', 'car', 'track', 'weather', 'tyre', 'preset', 'view', 'quality', 'shadows', 'fx', 'dof', 'exposure', 'distance', 'height', 'sensitivity', 'showDash', 'showDamage', 'showInfo', 'touch', 'aiOn', 'aiCount', 'aiLevel', 'aiLaps', 'drsRules', 'qualiTime', 'autoReplay', 'volMaster', 'volEngine', 'volEffects', 'volAmbience', 'reflections', 'fogAmount', 'bloomAmount', 'bloomThreshold', 'look', 'damageOn', 'temperature', 'tint', 'contrast', 'brightness', 'saturation', 'vibrance', 'lift', 'gamma', 'gain', 'shadowLift'];
 const KEY = 'apex-settings';
 
 function thumbnail(def) {
@@ -111,7 +111,7 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
   $('view').addEventListener('change', () => { if (api.active) view = $('view').value; });
   $('preset').addEventListener('change', () => { $('sensitivity').value = $('preset').value; });
   ['shadows', 'fx', 'touch', 'showDash', 'showDamage', 'showInfo'].forEach((id) => $(id).addEventListener('change', apply));
-  addEventListener('keydown', (e) => { if (e.code === 'Escape') if (!api.active) open(); else if (paused) close(); else go('home'); });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.defaultPrevented) if (!api.active) open(); else if (paused) close(); else go('home'); });
   addEventListener('pagehide', save);
   $('touch').checked = matchMedia('(pointer: coarse)').matches;
   menu.dataset.tab = 'mode';
@@ -149,7 +149,7 @@ export function createMenu({ scene, camera, cameras, weather, damage, sun }) {
   api.useEditor = (e) => { editor = e; };
 
   api.idle = (dt) => { // while a menu is open the race is frozen
-    if (body.classList.contains('preview')) return; // while a menu is open the race is frozen
+    if (body.classList.contains('ed3d')) return; // while a menu is open the race is frozen
     const track = api.stage?.active;
     if (!track) {
       if (!body.classList.contains('showroom')) camera.alpha += dt * 0.15; // the showroom holds its angle

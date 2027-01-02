@@ -141,6 +141,13 @@ export function rival(scene, k, playerTeam) {
   const list = grid.filter((e) => e !== mine);
   return build(scene, ...list[k % list.length].split(':'));
 }
+// Name, colour and logo for the leaderboard: rival k, or the player's own team when k is omitted.
+export function identity(playerTeam, k) {
+  const mine = `${playerTeam}:${chosen(playerTeam) || 'default'}`;
+  const list = grid.filter((e) => e !== mine);
+  const def = defs.get(k === undefined ? playerTeam : list[k % list.length]?.split(':')[0]);
+  return def ? { name: def.name, color: def.color, logo: def.logo && `${ROOT}${def.id}/${def.logo}`, logoBg: def.logoBg } : null;
+}
 // Shows the selected team's logo in the menus, HUD info card and loading screen.
 export function badge(id) {
   const def = defs.get(id);
